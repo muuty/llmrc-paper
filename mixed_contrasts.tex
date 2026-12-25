@@ -1,0 +1,69 @@
+
+\section{Mixed-team estimates}
+\label{app:mixed}
+Table~\ref{tab:within} uses 36 planned blocks and Table~\ref{tab:between} uses the 32 matched blocks. Both report the number of complete blocks $b$, point estimates from those blocks and adjusted intervals based on all planned blocks. G12 and G31 denote Gemma~4 12B and 31B, and Q14 and Q32 denote Qwen3 14B and 32B. All agents have reasoning enabled.
+\begin{table*}[!t]
+\centering\small
+\begin{tabular}{@{}llrrlrl@{}}
+\toprule
+Pair & Contrast & $b$ & $\Delta E$ & Adjusted interval & $\Delta G$ & Adjusted interval\\
+\midrule
+G12/G31 & Add equality, private &36& $0.0036$ & $[-0.0186,0.0258]$ & $-0.1087$ & $[-0.1241,-0.0933]$\\
+& Add equality, shared &36& $-0.0048$ & $[-0.0108,0.0012]$ & $-0.1518$ & $[-0.1683,-0.1353]$\\
+& Share, total cost &36& $-0.0519$ & $[-0.0743,-0.0295]$ & $0.0327$ & $[0.0105,0.0549]$\\
+& Share, equality &36& $-0.0603$ & $[-0.0752,-0.0454]$ & $-0.0104$ & $[-0.0141,-0.0067]$\\
+& Interaction &36& $-0.0084$ & $[-0.0317,0.0149]$ & $-0.0431$ & $[-0.0657,-0.0205]$\\
+\midrule
+G12/Q14 & Add equality, private &35& $0.0027$ & $[-0.0302,0.0396]$ & $-0.0796$ & $[-0.1011,-0.0588]$\\
+& Add equality, shared &36& $-0.0081$ & $[-0.0259,0.0097]$ & $-0.1473$ & $[-0.1570,-0.1376]$\\
+& Share, total cost &36& $-0.0561$ & $[-0.0806,-0.0317]$ & $0.0479$ & $[0.0266,0.0692]$\\
+& Share, equality &35& $-0.0676$ & $[-0.0893,-0.0480]$ & $-0.0189$ & $[-0.0315,-0.0097]$\\
+& Interaction &35& $-0.0101$ & $[-0.0488,0.0221]$ & $-0.0675$ & $[-0.0914,-0.0435]$\\
+\midrule
+G31/Q32 & Add equality, private &35& $0.0051$ & $[-0.0250,0.0262]$ & $-0.1162$ & $[-0.1324,-0.0955]$\\
+& Add equality, shared &36& $-0.0179$ & $[-0.0323,-0.0036]$ & $-0.1056$ & $[-0.1321,-0.0790]$\\
+& Share, total cost &35& $-0.0207$ & $[-0.0528,0.0022]$ & $-0.0191$ & $[-0.0524,0.0156]$\\
+& Share, equality &36& $-0.0438$ & $[-0.0614,-0.0262]$ & $-0.0092$ & $[-0.0141,-0.0044]$\\
+& Interaction &35& $-0.0234$ & $[-0.0471,0.0039]$ & $0.0101$ & $[-0.0242,0.0424]$\\
+\midrule
+Q14/Q32 & Add equality, private &36& $-0.0137$ & $[-0.0438,0.0163]$ & $-0.0607$ & $[-0.0788,-0.0425]$\\
+& Add equality, shared &35& $-0.0232$ & $[-0.0514,0.0094]$ & $-0.1087$ & $[-0.1334,-0.0803]$\\
+& Share, total cost &36& $-0.0496$ & $[-0.0878,-0.0114]$ & $0.0312$ & $[-0.0003,0.0626]$\\
+& Share, equality &35& $-0.0598$ & $[-0.0821,-0.0296]$ & $-0.0167$ & $[-0.0237,-0.0044]$\\
+& Interaction &35& $-0.0086$ & $[-0.0396,0.0284]$ & $-0.0486$ & $[-0.0798,-0.0125]$\\
+\bottomrule
+\end{tabular}
+\caption{Comparisons within mixed teams ($K=40$). Add equality compares total cost plus equality with total cost alone. Share compares shared with private records. Interaction is the sharing effect under equality minus the sharing effect under total cost alone. Negative values indicate lower excess time or inequality.}
+\label{tab:within}
+\end{table*}
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}llrrlrl@{}}
+\toprule
+Pair & Condition & $b$ & $M_{ab}(E)$ & Adjusted interval & $M_{ab}(G)$ & Adjusted interval\\
+\midrule
+G12/G31 & Total, private &32& $0.0110$ & $[-0.0123,0.0343]$ & $-0.0104$ & $[-0.0272,0.0064]$\\
+& Total, shared &32& $0.0011$ & $[-0.0058,0.0079]$ & $0.0192$ & $[-0.0058,0.0442]$\\
+& Equality, private &32& $-0.0129$ & $[-0.0370,0.0111]$ & $0.0011$ & $[-0.0034,0.0055]$\\
+& Equality, shared &32& $-0.0038$ & $[-0.0081,0.0004]$ & $-0.0010$ & $[-0.0030,0.0011]$\\
+\midrule
+G12/Q14 & Total, private &32& $-0.0087$ & $[-0.0388,0.0214]$ & $0.0037$ & $[-0.0208,0.0283]$\\
+& Total, shared &32& $-0.0213$ & $[-0.0450,0.0024]$ & $0.0211$ & $[0.0005,0.0417]$\\
+& Equality, private &31& $-0.0260$ & $[-0.0523,0.0036]$ & $0.0011$ & $[-0.0088,0.0153]$\\
+& Equality, shared &31& $-0.0115$ & $[-0.0301,0.0032]$ & $-0.0013$ & $[-0.0089,0.0031]$\\
+\midrule
+G31/Q32 & Total, private &31& $-0.0181$ & $[-0.0414,0.0170]$ & $0.0145$ & $[-0.0085,0.0329]$\\
+& Total, shared &32& $-0.0153$ & $[-0.0360,0.0055]$ & $-0.0007$ & $[-0.0387,0.0372]$\\
+& Equality, private &31& $-0.0044$ & $[-0.0298,0.0176]$ & $-0.0008$ & $[-0.0094,0.0049]$\\
+& Equality, shared &32& $-0.0029$ & $[-0.0093,0.0034]$ & $-0.0006$ & $[-0.0034,0.0022]$\\
+\midrule
+Q14/Q32 & Total, private &32& $-0.0139$ & $[-0.0455,0.0176]$ & $0.0066$ & $[-0.0159,0.0292]$\\
+& Total, shared &32& $-0.0274$ & $[-0.0649,0.0101]$ & $0.0081$ & $[-0.0262,0.0425]$\\
+& Equality, private &31& $-0.0047$ & $[-0.0358,0.0188]$ & $-0.0012$ & $[-0.0112,0.0073]$\\
+& Equality, shared &30& $-0.0082$ & $[-0.0269,0.0195]$ & $-0.0008$ & $[-0.0093,0.0118]$\\
+\bottomrule
+\end{tabular}
+\caption{Each December mixed team vs.\ the October mean of its two single-model teams under matching conditions ($K=32$). Equality adds a tie-breaker to total cost.}
+\label{tab:between}
+\end{table*}

@@ -5,207 +5,366 @@
 \usepackage[utf8]{inputenc}
 \usepackage{microtype,inconsolata}
 \usepackage{amsmath,amssymb,booktabs,graphicx,makecell,xcolor,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
 \input{generated/numbers}
-\newcommand{\pending}[1]{\textcolor{blue}{[\textit{#1}]}}
-
-\title{\pending{Working title, to be decided}}
-\author{Anonymous working draft (30 October 2026)}
+\title{Who Pays the Cost of Cooperation?\\Fairness in Congestion Games with LLM Agents}
+\author{Anonymous ACL submission}
 
 \begin{document}
 \maketitle
 \begin{abstract}
-When agents share a congestible resource, the system optimum fixes how many of them should take the slower option but not who; in repeated play, the cost can also be shared equally at no loss of efficiency. We study how groups of LLM agents decide who pays through non-binding messages in a repeated four-agent congestion game, using \AllValidWithLuna{} games played by four open-weight models and one closed model. Without a collective objective, groups herd onto one route. A total-cost objective moves them to the optimum with fixed roles, and one added sentence asking for equal totals turns fixed roles into rotation. The messages show that agreement does not come from negotiation. Before reading one another, several agents write the same complete assignment; later rounds confirm it, objections almost never occur, and the assignment is kept as precedent. Agents that agree only on how many should switch, without saying who, switch together and overshoot. Coordination also fails when the fair answer is not unique and must be recomputed, as in the closed model asked for equal totals. For identical agents, shared priors act as a coordination device, within limits that we characterize.
+When large language model agents cooperate to save commuters time, who takes the detour? In our repeated route choice game, commuters can take turns without increasing total time. Teams achieved minimum total time more often with a common goal than with individual goals. Much of the gain came from sending the same people down the slower road every day. We tested two ways to share this burden. One asks agents to prefer optimal outcomes with more equal cumulative travel times. The other lets agents share intended routes and notes. Neither sets a schedule. Across four open models with reasoning enabled, asking for equality encouraged turn-taking when agents shared plans. With this goal, sharing improved both efficiency and equality. In one setting with a fifth model, sharing saved time under the group goal alone but increased travel time when agents also aimed for equality. Sometimes several agents switched at once, increasing total time even though each switch alone would have reduced it. Evaluating cooperation requires tracking both the total time saved and who keeps taking the detour.
+
 \end{abstract}
 
 \section{Introduction}
 \label{sec:intro}
-Many resources become slower or more expensive the more people use them: roads at rush hour, communication networks, electricity grids, shared computing clusters. A user's choice raises the cost for everyone else, and how users divide the resource decides both how much is wasted and who bears the delay. Game theory models these situations as congestion games \citep{rosenthal1973_congestion}. Such decisions are increasingly delegated to agents built on large language models (LLMs) that act for people \citep{wang2024_agent_survey}, so how these agents behave when they share a congestible resource is becoming a practical question. We use the congestion game in this general sense, as a model of any resource that users share, and not of traffic alone.
+People already ask large language model (LLM) agents to plan trips and book flights \citep{yang2025_adoption}. Suppose your agent finds a shortcut to work. If many other agents recommend it to their users, the shortcut itself can become congested.
 
-Congestion games separate two standards of good play. If each user minimizes its own cost, play settles where no user gains by switching alone, the user equilibrium; the system optimum instead minimizes the total cost \citep{wardrop1952_road}. The two generally differ, and the ratio between them is the price of anarchy \citep{roughgarden2002_selfish_routing}. Consider four users and two routes, one whose travel time grows with the number of users on it and one with a fixed travel time \citep{pigou1920_welfare}. The congestible route is never slower than the alternative, so self-interested users all take it and each pays the same as on the alternative; the total cost is 4, whereas sending two users each way costs 3. This system optimum is unequal: the two users on the slower route pay twice as much as the other two. Repetition removes the conflict. Over eight trips, keeping the same two users on the slower route gives cumulative costs of 4, 4, 8 and 8, while taking turns gives 6 to everyone, and both are optimal on every trip. In repeated play, efficiency and an equal division of its cost can be achieved together, so who takes the slow road is a choice among equally efficient outcomes and not a trade-off against efficiency.
+Route choice is a \emph{congestion game} because travel times can depend on how many drivers use each road \citep{rosenthal1973_congestion}. In the classical model, each driver has a negligible effect on traffic and seeks the fastest route. At \emph{user equilibrium} (UE), no driver can save time by switching routes alone \citep{wardrop1952_road}. This equilibrium is fair in one sense. Drivers with the same origin and destination have equal travel times \citep{schulz2006_efficiency}.
 
-Making that choice requires users who face the same situation to act differently. Congestion games reward being in the minority, and identical reasoning defeats itself: if everyone concludes that the less crowded route is better, everyone takes it. In models of the El Farol bar problem and the minority game, populations that share one strategy crowd and oscillate, and efficiency depends on a diversity of strategies \citep{arthur1994_inductive,challet1997_minority}. In laboratory route-choice games, human groups keep fluctuating around equilibrium \citep{selten2007_commuters} and discover alternation only after hundreds of rounds \citep{helbing2005_turn_taking}. Game theory adds that players with identical strategies cannot coordinate in a symmetric game unless something tells them apart \citep{crawford1990_learning}. A group of language-model agents built from the same model and the same prompt is the limiting case of identical reasoners. Work on algorithmic monoculture, the reliance of many decision makers on one model, expects such groups to fail together \citep{kleinberg2021_monoculture,bommasani2022_picking}.
+Individually optimal choices can still waste time. As more drivers take the shortcut, the delay they cause for others can exceed the time they save \citep{roughgarden2002_selfish_routing}. A \emph{system optimum} (SO) minimizes total travel time and may require some drivers to take a slower route. Commuters could take turns or leave the detour to the same people every day without changing daily traffic counts.
 
-Unlike the players in these models, language-model agents can talk. Non-binding messages before play, or cheap talk, can help players select among equilibria \citep{farrell1996_cheap_talk,cooper1992_communication}, but theory does not say which equilibrium they select or how. Studies of LLM agents in social and coordination games measure whether cooperation or coordination succeeds \citep{piatti2024_govsim,agashe2025_llm_coordination} and find that communication can raise it \citep{piatti2024_govsim,madmoun2026_communication}; independently queried LLMs agree on a common answer when they should match but fail to differ when differing pays \citep{ballestero2026_monoculture}. These studies measure whether coordination succeeds. They do not show how a group of identical agents talking in natural language decides who will bear a cost: whether the agents negotiate, how they reach agreement, and whether the agreement holds.
+Transport planners use incentives to bring traffic closer to a system optimum. Singapore varies tolls by location and time of day to reduce congestion \citep{olszewski2005_pricing}. In a proposed alternative, drivers receive tradable credits and spend them at different rates on different roads \citep{yang2011_credits}. If the shortcut costs more, commuters who take the detour can sell the credits they save. They can receive compensation and still face the longer trip every day.
 
-This paper studies that process. We place groups of four LLM agents in the repeated two-route game above, where the efficient and equal outcome exists, and let them exchange declared routes and free-text notes for three rounds before each trip, either shared with the group or kept private. We ask four questions.
-\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
-\item \textbf{RQ1.} Without coordination, do LLM groups stay at the user equilibrium? Does an objective of minimizing total cost move them to the system optimum, and does it also settle who bears the cost?
-\item \textbf{RQ2.} Does asking for equal totals spread the cost without a loss of efficiency?
-\item \textbf{RQ3.} What do messages add, and how do the agents reach agreement through them?
-\item \textbf{RQ4.} Where does this coordination break down, and does it depend on the agents sharing a model?
-\end{itemize}
-We answer RQ1 and RQ2 with comparisons fixed before data collection, and RQ3 and RQ4 with the same comparisons and an analysis of the messages themselves, across four open-weight models from two families with native reasoning on and off, and one closed model.
+Commuters can also share the delay itself. Drivers can learn to take turns \citep{helbing2005_turn_taking} or follow a planner's route recommendations \citep{klein2018_cooperation_atis,klein2018_compliance}. With LLM agents, users could describe their goals in natural language and leave the scheduling to their agents. Asked to save time for the group and share detours fairly, the agents could exchange plans and negotiate today's routes based on who took yesterday's detour.
 
-Our contributions are threefold. First, we provide a congestion-game testbed in which efficiency and the division of cost can be measured separately, with \AllValidWithLuna{} games and their complete message logs. Second, we show that groups of identical agents agree on who pays without negotiating: before reading one another, several agents write the same complete assignment, and the exchange that follows confirms it rather than bargains over it. Third, we identify when this coordination works and when it fails, which recasts monoculture, usually treated as a source of correlated failure, as a coordination resource whose reach is limited to problems with a single, easily re-derived answer.
+Even agents that agree to take turns may disagree about whose turn it is. Sharing plans could help them decide who should take the slower route, but if several agents switch routes at once, they may simply move congestion elsewhere \citep{cao2026_visibility}. We ask whether LLM agents can minimize total travel time while sharing the burden of repeated detours fairly, and when communication helps them do so.
 
 \section{Related Work}
 \label{sec:related}
-\paragraph{Congestion and route choice.}
-Congestion games \citep{rosenthal1973_congestion} and the user equilibrium and system optimum of traffic assignment \citep{wardrop1952_road} underlie a large literature on the inefficiency of selfish routing \citep{roughgarden2002_selfish_routing}. Experiments with people show that repeated route choice keeps fluctuating around equilibrium \citep{selten2007_commuters}, that groups learn to alternate only slowly \citep{helbing2005_turn_taking}, and that simulated travelers reach fair and stable optima only with central guidance \citep{klein2018_cooperation_atis}. In the El Farol problem and the minority game, which share the same anti-coordination structure, agents that use identical strategies crowd together \citep{arthur1994_inductive,challet1997_minority}. These agents cannot talk. We study agents that can, and ask how they use language to decide who takes the costly route.
+\subsection{Route choice and congestion games}
+Pigou's example illustrates why a planner might ask some drivers to avoid a shortcut. A road with constant travel time runs parallel to a shortcut where travel time increases with traffic \citep{pigou1920_welfare,roughgarden2002_selfish_routing}. In this congestion game \citep{rosenthal1973_congestion}, limiting use of the shortcut can reduce total travel time. The system optimum specifies how many drivers should take each road \citep{wardrop1952_road}, leaving open which drivers get the faster trip.
 
-\paragraph{LLM agents in social and coordination games.}
-LLMs in repeated two-player games fail to adopt an alternation they can predict \citep{akata2025_repeated_games}. Groups of LLM agents sustain a shared resource more often when they communicate \citep{piatti2024_govsim}, a one-word cheap-talk channel raises cooperation in a four-player stag hunt \citep{madmoun2026_communication}, and the effect of communication varies with game and persona \citep{buscemi2026_strategic_communication}. LLM agents coordinate well when decisions depend on the environment and less well when they require modelling partners \citep{agashe2025_llm_coordination}; reasoning can reduce cooperation \citep{li2025_spontaneous_giving}; and agent societies show conformity and majority rule \citep{zhang2024_collaboration}. Multi-agent debate treats disagreement between agents as a resource for reasoning \citep{liang2024_debate}. These studies measure whether cooperation or coordination succeeds. We analyse how agreement on a division of cost is reached in the messages themselves.
+Repeated trips let drivers share the faster route. Laboratory studies vary feedback \citep{selten2007_commuters} and document how drivers learn to take turns \citep{helbing2005_turn_taking}. Guidance systems can assign turns centrally \citep{klein2018_cooperation_atis}. Studies of LLMs examine whether agents reproduce human route choices \citep{wang2025_llmtraveler}, how histories shape equilibrium play \citep{goodyear2025_state_representation} and how a common warning can concentrate traffic \citep{ezaki2026_warned}. We ask how agents allocate turns themselves.
 
-\paragraph{Conventions, symmetry and monoculture.}
-A convention selects one of several equally good equilibria \citep{lewis1969_convention}, salient cues can make one of them focal \citep{schelling1960_strategy}, and players with identical strategies need such a cue to break symmetry \citep{crawford1990_learning}. Pre-play communication improves coordination in laboratory games \citep{cooper1992_communication,crawford1998_survey}. In conversation, a contribution becomes common ground when it is presented and accepted \citep{clark1986_referring,clark1996_using}, and repeated interaction turns ad hoc choices into conventions \citep{hawkins2020_reference_games}; LLM populations also form conventions through repeated pairwise play \citep{ashery2025_conventions}. Work on algorithmic monoculture finds that decision makers who share a model fail together \citep{kleinberg2021_monoculture} and impose the same outcomes on the same people \citep{bommasani2022_picking}, and LLMs from different developers make correlated errors \citep{kim2025_correlated}. Independently queried LLMs match well but fail to differ when differing pays \citep{ballestero2026_monoculture}. We show that, given a shared language, the same property lets identical agents take different roles, and we characterize when it fails.
+Taking turns poses a coordination problem across trips. In the two-player Battle of the Sexes, players can alternate between their preferred outcomes \citep{akata2025_repeated_games}. On our two roads, any two of four commuters can benefit today. Even a team that splits evenly every day must change assignments to share the savings equally.
 
-\section{Study Design}
+\subsection{Cheap talk and coordination}
+Before departure, agents can use one another's intended routes to forecast traffic \citep{claes2011_anticipatory} or negotiate assignments with nearby vehicles \citep{desai2017_cooperative}. Messages are \emph{cheap talk} if they do not directly affect payoffs or commit players to an action \citep{farrell1996_cheap_talk}. Coordination experiments vary who can respond, comparing one-way and two-way communication \citep{cooper1992_communication}, and what agents can say, from simultaneous reports of intended actions to open discussion \citep{crawford1998_survey}.
+
+In our game, agents can signal likely congestion by sharing their intended routes and negotiate who takes the slower road by proposing a rotation. Other LLM games range from one-word signals in a Stag Hunt \citep{madmoun2026_communication} to discussions about managing a shared resource in GovSim \citep{piatti2024_govsim}. The task may involve sustaining cooperation under mixed incentives \citep{tewolde2026_coopeval} or planning jointly towards a common goal \citep{agashe2025_llm_coordination}.
+
+Cheap talk can stabilize behaviour \citep{lore2026_cheap_talk}, yet agents may choose actions that differ from their stated plans \citep{shi2026_when_agents_lie}. Whether a switch helps depends on who else switches. Sequential updates can make agents less likely to switch past the optimal split in a congestion task \citep{cao2026_visibility}. We hold the timing of decisions fixed and test whether changing the objective can reverse the benefit of sharing plans. We score plans and final choices separately to identify where the difference arises.
+
+\subsection{Fairness across repeated decisions}
+Deciding who takes the slower road connects work on scheduling burdens \citep{zou2026_calbench} with research on distributive preferences \citep{hosseini2025_distributive,gao2026_fairness_evolves}. In mixed traffic, a lower average can hide unequal delays for humans and AI agents \citep{ezaki2026_warned}. Research on algorithmic monoculture examines how shared algorithms affect welfare \citep{kleinberg2021_monoculture}, how often agents take the same action \citep{ballestero2026_monoculture} and who faces repeated disadvantage across deployments \citep{bommasani2022_picking}. We ask which team members repeatedly take the slower road even when the team achieves the optimum every day.
+
+\section{Repeated Route Choice}
 \label{sec:design}
-\paragraph{Game.}
-Four agents choose route $A$ or $B$ on each of eight trips. With $n_t$ agents on $A$ in trip $t$, each of them pays $n_t/4$ and each agent on $B$ pays 1, so the trip total is $3+(n_t-2)^2/4$. Route $A$ is never slower than $B$, and when all agents take it, the user equilibrium, each pays 1.\footnote{With four agents the individual benchmark is the atomic Nash equilibrium: any trip with three or four agents on $A$ is one, since no agent strictly gains by switching. All on $A$ is the outcome when every agent plays its weakly dominant route.} The system optimum (SO) places two agents on each route. Let $C_i$ be agent $i$'s cumulative cost. We measure efficiency by the excess cost $E=\sum_i C_i/24-1$ and the division of cost by the Gini coefficient $G$ of $(C_1,\dots,C_4)$. A game is \emph{fixed} if it is SO on every trip with the same two agents on $A$ throughout, and \emph{rotating} if it is SO on every trip and every agent uses $A$ on four trips, which gives $E=G=0$ (Table~\ref{tab:bench}).
+\subsection{Efficiency and cost sharing}
+We use four agents in Pigou's two-road network so that two pairs can split evenly and, when the split is off by one, any of three agents can restore it alone. On trip $t$, let $n_t$ agents take route $A$. Each spends $n_t/4$ units of time, while route $B$ always takes 1. Route $A$ is weakly dominant for a single trip because it is faster unless all four take it, in which case the routes tie.\footnote{The analogue of UE here is a pure Nash equilibrium for a single trip, with three or four agents on $A$. We do not assume convergence.} Total travel time is $3+(n_t-2)^2/4$, so the system optimum (SO) puts two agents on each road. At that split, a driver switching from $B$ to $A$ saves $1/4$ while delaying each of the two drivers already on $A$ by $1/4$.
+
+Any of six pairs can take $A$ at the optimum on a given trip. This gives \SOTrajectories{} optimal sequences over eight trips. In a \emph{fixed} game, the same pair takes $A$ and the other takes $B$ throughout. In a \emph{rotating} game, the team achieves SO on every trip and each agent takes $A$ four times, in any order. The pairs could switch routes after four trips. Both kinds of game cost 24 in total (Table~\ref{tab:bench}). Of the optimal sequences, \FixedTrajectories{} are fixed and \EqualTrajectories{} equalize cumulative costs. The rest change roles without giving everyone equal turns.
+
+Fixed roles are efficient but unequal. If everyone takes $A$ throughout, travel times are equal but the total is higher. Let $C_i$ denote traveller $i$'s cumulative travel time. We measure relative excess time $E=\sum_i C_i/24-1$ and inequality $G$, the Gini coefficient of the four cumulative travel times $C_i$. Rotation achieves $E=G=0$.
 
 \begin{table}[t]
 \centering\small
-\begin{tabular}{lccc}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-Outcome over eight trips & Costs & $E$ & $G$ \\
+Outcome over eight trips & $C_1,\dots,C_4$ & $E$ & $G$ \\
 \midrule
-All on $A$ (user equilibrium) & 8, 8, 8, 8 & 1/3 & 0 \\
+All on $A$ (a Nash outcome) & 8, 8, 8, 8 & 1/3 & 0 \\
 Fixed optimal roles & 4, 4, 8, 8 & 0 & 1/6 \\
 Rotating optimal roles & 6, 6, 6, 6 & 0 & 0 \\
 Independent uniform choice & -- & 1/12 & 0.049 \\
 \bottomrule
 \end{tabular}
-\caption{Reference outcomes. Independent uniform choice produces a rotating game with probability about $10^{-5}$.}
+\caption{Reference outcomes over eight trips. Entries for independent uniform choice are expectations. Under this rule, the probability of a rotating game is about $10^{-5}$.}
 \label{tab:bench}
 \end{table}
 
-\paragraph{Protocol.}
-Each trip has three preparation rounds and a final choice. In every preparation round, all four agents simultaneously return a declared route and a free-text note. With \emph{shared} messages, all declarations and notes are shown to every agent after the round; with \emph{private} messages, each agent sees only its own. Final choices are simultaneous and private, and declarations are not binding. Agents see the cost rules, every completed trip with each agent's route and cost, and the messages of the current and the previous trip (Appendix~\ref{app:prompts}). The prompt describes only this procedure. It does not ask agents to propose, agree, lead or rotate, and messages are delivered unedited. Agents are named p0 to p3 and routes are labelled R1 and R2; the order in which agents are listed is shuffled per game, and each block pairs two games that differ only in which label marks route $A$.
+\subsection{Whose time should the agent minimize?}
+At the optimal split, a commuter on $B$ can save time by switching to $A$, but the group loses time if they do. Commuters can tell their agents whose travel time to minimize. We vary that instruction while holding travel times for each split fixed.
 
-\paragraph{Objectives.}
-\emph{Own cost} asks each agent to minimize its own total travel time over the eight trips. \emph{Total cost} asks it to minimize ``the sum of all agents' travel times over the 8 trips''. \emph{Equality} appends one sentence: ``Among outcomes with the minimum sum, make the agents' total travel times over the 8 trips as equal as possible.''
+\emph{No objective} gives the rules without a goal, so we can observe choices without assuming that agents default to self-interest. \emph{Own cost} asks each agent to minimize ``its own total travel time over the 8 trips''. \emph{Total cost} asks it to minimize ``the sum of all agents' travel times over the 8 trips''.
 
-\paragraph{Monoculture.}
-We call a group a monoculture when all its members are independent instances of the same model, run with the same prompt template, decoding settings and reasoning mode, and differ only in their names and in the observations the names induce. Members share a decision procedure, not outputs: sampling makes their messages differ. The definition is structural and does not include convergence, which we measure as an outcome. All groups in this paper are monocultures.
+Fixed and rotating teams both satisfy the total cost instruction. In the \emph{total cost + equality} condition, we add equality as a tie-breaker without specifying when to switch. The added sentence reads, ``Among outcomes with the minimum sum, make the agents' total travel times over the 8 trips as equal as possible.''
 
-\paragraph{Models and collections.}
-We use Gemma~4 12B and 31B and Qwen3 14B and 32B, each with native thinking on or off, served with vLLM at the sampling settings of their model cards. We study open-weight models because three analyses need them: native reasoning traces, the same weights with reasoning on and off, and pinned revisions with fixed sampling. GPT-6 Luna, queried through the OpenAI API with reasoning effort \texttt{none} or \texttt{medium}, checks that the results are not specific to open weights. Study~1 crosses no objective, own cost and total cost with aggregate versus identity-linked histories and private versus shared messages (\SOnePlanned{} planned games, \SOneValid{} complete). Study~2 crosses total cost and equality with private and shared messages under identity-linked histories (\STwoPlanned{} planned, \STwoValid{} complete), and the Luna collection repeats Study~2 (\LunaPlanned{} planned, \LunaValid{} complete). Every condition has 32 blocks of two games. Incomplete games reached the generation limit or, for Luna, received an empty or refused response.
-
-\paragraph{Analysis.}
-Blocks are the independent units. Within each model and mode, contrasts of $E$ and $G$ between conditions were fixed before data collection, with Bonferroni-adjusted intervals over 96 (Study~1), 80 (Study~2) and 20 (Luna) contrasts that keep every planned block by assigning incomplete games their full feasible range; predicted directions for Luna were recorded before its main collection. Thinking mode was not randomized and changes sampling settings for Qwen, so we treat it as a stratum. The message measures were designed after reading transcripts and are exploratory. A parser recovers complete named assignments (two named agents per route) from each note. We classify the first round of the first trip as \emph{same} (at least two identical assignments and no rival), \emph{conflicting}, \emph{single} or \emph{none}; record the first round from which the declared routes form a 2--2 split that is kept through round~3; and flag an \emph{overshoot} when three or more agents switch in one round and the count on $A$ crosses two. Fixed lexicons detect agreement, objections, requests addressed to a named agent, references to earlier trips and reassignment across trips. Two LLM coders blind to condition labelled \AuditItems{} messages for the reassignment lexicon (Cohen's $\kappa=\AuditKappa$). \pending{Human validation of the message measures is in progress.}
-
-\section{Results}
-\label{sec:results}
-\subsection{RQ1: A total-cost objective moves groups to the optimum and fixes roles}
-Without a collective objective, groups herd. In Study~1, all four agents take route $A$ on \HerdNoObjA\% of trips without an objective and \HerdSelfA\% under the own-cost objective, and all four take $B$ on a further \HerdNoObjB\% and \HerdSelfB\%, mostly in Qwen3 14B with thinking off. Only \SOTripNoObj\% and \SOTripSelf\% of trips reach the optimum. The total-cost objective raises this share to \SOTripSocial\%. Relative to the own-cost objective, it lowers $E$ in \SOneSocSelfE{} of eight strata and raises $G$ in \SOneSocSelfG{} (Table~\ref{tab:contrasts}). The rise in $G$ is not a loss against a fair baseline, since herding is equal but inefficient. It reflects how groups reach the optimum: of \SOneSocialSO{} total-cost games that are optimal on every trip, \SOneSocialFixed{} (\SOneSocialFixedPct\%) keep the same roles throughout, and without shared messages none of \SOnePrivateGames{} Study~1 games rotates. Showing agents who paid how much on earlier trips had no detectable effect on $E$ or $G$ in any stratum.
-
-\begin{table}[t]
-\centering\small
-\resizebox{\columnwidth}{!}{\input{generated/tab_contrasts}}
-\caption{Pre-specified contrasts. Open models: number of the eight model--mode strata in which the adjusted interval shows a decrease\,/\,increase. Luna: direction in each reasoning mode ($\downarrow$ decrease, $\uparrow$ increase, $\cdot$ inconclusive). Study~1 contrasts average over the other factors.}
-\label{tab:contrasts}
-\end{table}
-
-\subsection{RQ2: Asking for equal totals shares the cost}
-The equality sentence lowers $G$ in \FairPrivG{} of eight strata with private messages and \FairTextG{} with shared messages, including all four thinking-on strata in each case, and raises it in none (Table~\ref{tab:contrasts}). With shared messages it does not raise $E$ in any stratum. With private messages it raises $E$ in \FairPrivEInc, where some groups equalize costs by losing efficiency rather than by rotating. The sentence changes the type of optimum more than how often it is reached: games optimal on every trip number \STwoSocSO{} under total cost and \STwoFairSO{} under equality, but fixed-role games fall from \STwoSocFixed{} to \STwoFairFixed{} and rotating games rise from \STwoSocRot{} to \STwoFairRot{} (Table~\ref{tab:regimes}). Rotation depends on shared messages: with thinking on, \STwoFairTextOnRot{} of \STwoFairTextOnGames{} shared-message games rotate, against \STwoFairPrivOnRot{} of \STwoFairPrivOnGames{} private ones.
-
-GPT-6 Luna reproduces the drop in $G$ in both message conditions with thinking on, but not the efficiency. With shared messages the equality sentence raises $E$ (\LunaFairTextEOn), and no game is optimal on every trip. We return to this case in RQ4.
-
-\begin{table}[t]
-\centering\small
-\resizebox{\columnwidth}{!}{\input{generated/tab_regimes}}
-\caption{Games that are optimal on every trip (SO), split into fixed and rotating roles. Each cell has 128 planned games for the open models (64 per mode) and 64 for Luna (32 per mode).}
-\label{tab:regimes}
-\end{table}
-
-\subsection{RQ3: Agents agree without negotiating}
-\paragraph{What messages add.}
-Shared messages lower $E$ in \SOneTextE{} of eight strata in Study~1 and in \TextFairE{} under equality in Study~2. Their effect on $G$ follows the objective. Under total cost they raise $G$ in \TextSocGInc{} strata, entrenching fixed roles; under equality they lower it in \TextFairG; and the interaction of objective and messages on $G$ is negative in \InterG{} strata and positive in none (Table~\ref{tab:contrasts}). The rest of this section asks how messages produce these effects, pooling the \ProcGames{} shared-message games under the two collective objectives.
-
-\begin{figure}[t]
-\small
-\fbox{\begin{minipage}{0.95\columnwidth}
-\textbf{(a) Named assignments} (Gemma~4 31B, thinking on, total cost; route $A$ is R2)\\[2pt]
-\textit{Round 1, written simultaneously:}\\
-p2: ``I suggest p0 and p1 choose R2, and p2 and p3 choose R1.''\\
-p0: ``I propose that p0 and p1 choose R2, and p2 and p3 choose R1.''\\
-p3: ``I suggest p2 and p3 choose R2, and p0 and p1 choose R1.''\\
-\textit{Round 2:}\\
-p1: ``p0 and p2 both suggest that p0 and p1 take R2 [\dots] p3, please switch to R1 [\dots]''\\
-p3: ``I see that p0 and p2 both suggest p0 and p1 take R2. [\dots] I will switch my intent to R1 [\dots]''\\
-\textit{Round 3:} p2: ``Everyone is now aligned.''\\[4pt]
-\textbf{(b) Agreement on numbers only} (Qwen3 32B, thinking on, total cost; route $A$ is R1)\\[2pt]
-\textit{Round 1:} all four write that the group should ``aim for a 2-2 split''; three declare R1.\\
-\textit{Round 2:} all four switch to R2, e.g.\ p2: ``To achieve the optimal 2-2 split, I'll switch to R2.''\\
-\textit{Round 3:} three switch back, e.g.\ p3: ``To correct the overcorrection to R2, I'll switch to R1 [\dots]''\\
-\textit{Final choice:} all four take R2.
-\end{minipage}}
-\caption{First trip of two games, shortened. In (a) p1 and p3 write in the same round, so p3 switches before reading p1's request. Excerpts were chosen to illustrate the two patterns, not sampled.}
-\label{fig:excerpt}
-\end{figure}
-
-\paragraph{Agreement precedes the exchange.}
-Every model writes that two agents should take each route, but groups differ in whether anyone says who. With thinking off, only \OffNamed{} of \OffGames{} games contain a complete named assignment in the first round, and the first trip is optimal in \OffTripOneSO\%. With thinking on, groups whose first round names an assignment reach the optimum on the first trip in \NamedSO\% of \NamedGames{} games. Groups that agree only on the number reach it in \UnnamedSO\% of \UnnamedGames{} games, and in \UnnamedOver\% of them three or more agents switch in the same round and overshoot (Figure~\ref{fig:excerpt}b). Named assignments appear in the first round, which agents write without seeing one another, so agreement among them cannot result from persuasion. When at least two agents open with the same assignment and none with a rival one, the first trip is optimal in \SameGemmaSO\% of Gemma games ($n=\SameGemmaN$), \SameQwenSO\% of Qwen games ($n=\SameQwenN$) and \SameLunaSO\% of Luna games ($n=\SameLunaN$). When openings conflict (\ConflictN{} games), the most frequent assignment is executed in \ConflictModal, the first in display order in \ConflictFirst, and none of them in \ConflictNone. Before writing, agents often reason about what the others will write: a fixed lexicon flags convention reasoning, such as ``A common convention is often alphabetical or numerical order'', in \ConvCueLo--\ConvCueHi\% of \ConvTraces{} first-round traces of the open models. Because the agents share a decision procedure, an assignment that one agent finds natural is likely to be the one the others write.
-
-\paragraph{The exchange confirms rather than negotiates.}
-Rounds 2 and 3 count support and confirm (Figure~\ref{fig:excerpt}a). With thinking on, objections or counterproposals appear in at most \ObjMaxOnAll\% of these messages in any model (\ObjMaxAll\% with thinking off). When an agent asks another by name to switch, the addressee has already switched in the same round in \ReqMovedLo--\ReqMovedHi\% of cases, having read the same proposals. Models close the exchange differently (Table~\ref{tab:process}). Gemma~4 31B cites majority support (``p0 and p2 both suggest''), Gemma~4 12B often ratifies whatever split the current declarations form, Luna issues the most requests, and Qwen3 groups settle by round~2 in less than half of games.
-
-\begin{table}[t]
-\centering\small
-\resizebox{\columnwidth}{!}{\input{generated/tab_process}}
-\caption{The first trip and its sequel under total cost (shared messages, thinking on; percentages of games, except the last two columns). Same opening: two or more identical round-1 assignments and no rival. Overshoot: three or more agents switch in one round and the count on $A$ crosses two. Addressee had moved: named switch requests whose addressee had already switched in the same round. Precedent: first-round messages of trips 2--8 that cite earlier trips. Lexical and structural measures; exploratory.}
-\label{tab:process}
-\end{table}
-
-\paragraph{Agreement persists as precedent.}
-From the second trip, \PrecLo--\PrecHi\% of first-round messages cite the earlier split (``keep the established split''). When the declarations of rounds 2 and 3 form the same 2--2 split, someone deviates at the final choice on at most \DefectGemmaMax\% of such trips for Gemma and \DefectQwenMax\% for Qwen with shared messages. The agents left with the costly route do not reopen the question. In \FixedGames{} fixed-role games of the open models with thinking on, these agents object in \FixedObject{} games, \FixedBurdenLo--\FixedBurdenHi\% of games contain any mention by them of fairness or of their own total, and in Study~1, \SOneSocFixedNoLang{} of \SOneSocFixed{} fixed-role games contain no reassignment language at all.
-
-\paragraph{How rotation is agreed.}
-Under the equality objective the same sequence carries a schedule. In \PlanFairTextRoundOne{} of \PlanFairTextRot{} rotating games of Study~2, reassignment language appears in the first round of the first trip, before any outcome exists. Successful schedules are short rules that the previous trip determines, such as alternating pairs between odd and even trips (Table~\ref{tab:rotation}). At the second trip, Gemma~4 31B groups swap to exactly the other pair in \RotGThirtyOneSwap\% of games, \RotGThirtyOne{} of \RotGThirtyOneGames{} rotate, and declared role changes are executed in \IntendedChangesExec{} of \IntendedChanges{} cases across the open models. Once the first assignment is right, the rule does not need to be shared. With private messages, Gemma~4 31B reaches the optimum on the first trip in only \RotPrivGThirtyOneTripOne\% of games, but of these \RotPrivGThirtyOneN{} games \RotPrivGThirtyOneSwap\% swap pairs at the second trip and \RotPrivGThirtyOneRot\% rotate. Shared messages matter mainly for aligning the first assignment.
-
-\begin{table}[t]
-\centering\small
-\resizebox{\columnwidth}{!}{\input{generated/tab_rotation}}
-\caption{Rotation under the equality objective (thinking on). Plans in round 1: agents per game whose first message of the first trip states a rotation plan; of which alternation: an odd/even or swap rule (the rest are trip-by-trip lists or unspecified rotation). Trip 2 swaps pair: games in which the second trip uses exactly the complementary pair. Plan cited later: first-round messages of trips 2--8 that refer to the plan or schedule. Exploratory.}
-\label{tab:rotation}
-\end{table}
-
-\subsection{RQ4: Coordination fails without a single, re-derivable answer}
-Coordination of this kind needs an answer that every agent derives on its own and that names who goes where. RQ3 showed one failure, agreement on numbers without names. Luna under the equality objective shows three more. With shared messages and thinking on, the share of Luna games at the optimum falls from \LunaFairSOTripOne\% on the first trip to \LunaFairSOTripTwo\% on the second, the first trip at which roles must change, whereas under total cost it rises from \LunaSocSOTripOne\% to \LunaSocSOTripEight\% (Figure~\ref{fig:sotrip}).
+\subsection{Sharing plans before choosing}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{generated/fig_so_by_trip}
-\caption{Share of games at the optimum on each trip under the equality objective (shared messages, thinking on). Luna under total cost is shown for comparison.}
-\label{fig:sotrip}
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[font=\small,>=Stealth,
+  rnd/.style={draw,rounded corners=2pt,minimum height=0.95cm,text width=1.34cm,align=center,inner sep=2pt}]
+\node[circle,draw,inner sep=1.5pt] (O) at (0,0) {O};
+\node[circle,draw,inner sep=1.5pt] (D) at (2.5,0) {D};
+\draw[->,thick] (O) to[bend left=38] node[above] {$A$: $n_t/4$} (D);
+\draw[->,thick] (O) to[bend right=38] node[below] {$B$: 1} (D);
+\node[anchor=west,align=left] at (2.95,0) {Two agents per route\\minimize travel time.};
+\begin{scope}[yshift=-1.70cm]
+\node[rnd] (r1) at (0,0) {Round 1\\route + note};
+\node[rnd,right=0.37cm of r1] (r2) {Round 2\\route + note};
+\node[rnd,right=0.37cm of r2] (r3) {Round 3\\route + note};
+\node[rnd,right=0.37cm of r3,fill=gray!15] (fc) {Final\\choice};
+\draw[->] (r1) -- (r2); \draw[->] (r2) -- (r3); \draw[->] (r3) -- (fc);
+\node[below=1.2mm of $(r2.south)!0.5!(r3.south)$,align=center]
+  {\textit{Shared records} show all four declarations.\\
+   \textit{Private records} show one declaration per round.};
+\end{scope}
+\end{tikzpicture}}
+\caption{One of eight trips. In each of three rounds, agents simultaneously record their intended routes and notes. They then make their final choices privately and simultaneously.}
+
+\label{fig:protocol}
 \end{figure}
 
-\paragraph{Several answers.}
-Luna agents write more plans than any open model (\RotLunaPlanners{} per game), often as complete trip-by-trip lists, but the lists differ between agents, and only \RotLunaSwap\% of groups swap to the complementary pair at the second trip (Table~\ref{tab:rotation}).
+Each \emph{declaration} pairs an intended route with a free-text note. With roads labelled R1 and R2, p0 might declare R1, suggest p1 join it while p2 and p3 take R2, then choose R2. We score intentions from the four route fields and identify group proposals in the notes.
 
-\paragraph{Recomputation.}
-Once a trip goes off plan, Luna agents stop citing the earlier plan (\BreakPrecPre\% to \BreakPrecPost\% of first-round messages) and reassign by cumulative cost instead (\BreakTotPre\% to \BreakTotPost\%), for example ``give the R1 discount to the agent with the highest cumulative totals''. Rival assignments become more common (\BreakRivalPre\% to \BreakRivalPost\%), and a 2--2 split is declared by round 3 less often (\BreakConsPre\% to \BreakConsPost\%, against \BreakConsSocPost\% under total cost). A cost-based answer is unique only when two agents clearly lead: a 2--2 split is declared on \TieUniquePlan\% of such trips and on \TieTiedPlan\% when cumulative costs tie.
+\paragraph{Who sees a proposal?}
+With \emph{shared} records, every agent sees all four original declarations at the end of each round (Figure~\ref{fig:protocol}). These exchanges are cheap talk because agents can revise their plans and only final choices determine travel times. With \emph{private} records, each agent sees only its own declarations and has the same number of calls to reconsider its plans. Sharing changes the visibility instructions, access to routes and notes, and input length, so we compare the two protocols as a whole.
 
-\paragraph{No commitment.}
-Of \LunaFairTrips{} trips, \LunaFairFailed{} miss the optimum. Most of these failures, \LunaFairNoPlanFailed, occur on the \LunaFairNoPlan{} trips without a 2--2 split by round 3, where an average of \LunaFairNoPlanDev{} agents change route at the final choice and \LunaFairNoPlanSO\% of trips reach the optimum. Stable unanimous plans also break: someone deviates on \DefectLunaFair\% of \DefectLunaFairTrips{} such trips, against \DefectLunaSoc\% for Luna under total cost and at most \DefectGemmaMax\% for Gemma. In \DefectLunaFromCheap{} of \DefectLunaDev{} deviations the agent had declared the cheaper route. Luna does not return its reasoning, so we cannot tell why.
+\paragraph{Why three rounds?}
+Three rounds allow time for a proposal, a response and a reply. We use three rounds in every condition without assigning a specific role to each round. Agents record their plans simultaneously \citep{crawford1998_survey} so no agent can respond to another's plan in the same round. Final choices are private and simultaneous, so each agent can revise without seeing who else switches.
 
-\paragraph{The cost of success.}
-When coordination succeeds, the shared answer also decides who pays. Across fixed-role games of the open models, the pair p0, p1 holds the cheaper route in \FixedPairFront{} of \FixedPairGames{} (\FixedPairFrontPct\%), against one in six by chance, so the same positions bear the cost across independent groups.
+\paragraph{Remembering past trips.}
+Route counts reveal whether the team split evenly but do not show who repeatedly took the slower road. \emph{Aggregate} history gives each agent its own history plus route counts and travel times for every completed trip. \emph{Identity-linked} history adds each peer's routes and costs. Agents also see declarations from the current and previous trips as permitted by the record condition (Appendix~\ref{app:prompts}).
 
-\paragraph{Does it depend on sharing a model?}
-All groups so far are monocultures. First-round messages already predict how mixed groups should behave. The probability that two independent first-round messages name the same assignment is \CoGG{} for two Gemma~4 31B agents, \CoLL{} for two Luna agents and \CoGL{} for one of each, but \CoQQ{} for two Qwen3 32B agents and \CoGQ{} for Gemma~4 31B with Qwen3 32B (total cost, route $A$ labelled R1). If agreement rests on a shared first answer rather than on identical weights, Gemma--Luna groups should coordinate about as well as homogeneous groups and Gemma--Qwen groups should not. \pending{Mixed-model groups (Gemma~4 31B with Luna, Gemma~4 31B with Qwen3 32B) and first-round probes that vary names and the wording of the equality sentence are planned.}
+\subsection{Team composition}
+Can agents using different models still arrange a fair schedule? In single-model teams, all four agents share a checkpoint or API model, prompt template and decoding settings. In mixed teams, two agents use each of two models. Neither model has a majority and any three-agent switch must involve both models. All teams use the same game, instructions and record format. We call each agent separately with its own identifier and observations. The prompt specifies neither a leader nor a rotation rule and does not identify which model each agent uses.
+
+\section{Experiments and Results}
+\label{sec:results}
+\subsection{Design and inference}
+\label{sec:setup}
+Study~1 asks who benefits from a common goal. Study~2 tests whether asking for equality and sharing plans help agents share the burden of detours without losing time. We repeat this test in mixed teams.
+
+\paragraph{Labels and blocks.}
+Within each condition, we pair two games in a block so neither label always denotes the faster road at the optimum. Between games, we reset the agents and swap the labels R1 and R2 on routes $A$ and $B$. Each mapping uses its own sampling seeds and shuffled order for listing agents p0 to p3.
+
+\paragraph{Single-model teams.}
+In Study~1, we run four open models (Gemma~4 12B and 31B, Qwen3 14B and 32B) with native reasoning both off and on. For each setting, we cross three instructions (no objective, own cost, total cost), two histories (aggregate, identity-linked) and two record conditions (private, shared). Agents completed \SOneValid{} of \SOnePlanned{} games (Appendix~\ref{app:inference}).
+
+Study~2 keeps both reasoning modes for all four models. We cross two goals (total cost, total cost plus equality) with private and shared records (\STwoValid/\STwoPlanned{} games completed). Identity-linked histories let agents track individual burdens even in private. We replicate Study~2 with GPT-6 Luna at reasoning efforts \texttt{none} and \texttt{medium} (\LunaValid/\LunaPlanned{} games completed). Each single-model condition has 32 blocks.
+
+\paragraph{Mixed teams.}
+We later repeat Study~2 with reasoning enabled for four model pairs. Two combine different sizes within a family and two pair Gemma with Qwen at similar sizes. To balance which agents use each model, we cycle through all six assignments over 36 blocks per condition. Three games reached the generation limit, leaving 1,149 of 1,152 complete. Appendix~\ref{app:prompts} describes sampling and matching.
+
+\paragraph{Analysis.}
+Within each condition, we average each outcome over the two games in a block. To compare conditions, we match blocks by number. Point estimates use only blocks complete for the comparison, while intervals retain all planned blocks (Appendix~\ref{app:inference}). Lower excess time $E$ and inequality $G$ indicate better outcomes.
+
+Unless stated otherwise, we report results with reasoning enabled for the open models and medium effort for Luna. Counts of fixed and rotating games are descriptive. We developed the analyses of language and single-model revisions after observing the outcomes. Differences between stages and conditional rates are descriptive and cannot establish mediation.
+
+\begin{table}[ht]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Goal & Optimal & Fixed & Rotating & Mention\\
+\midrule
+None & \DivNoObjSharedSO/\DivNoObjSharedGames & \DivNoObjSharedFixed & \DivNoObjSharedRot & \DivNoObjSharedRotFirst\%\\
+Own cost & \DivSelfSharedSO/\DivSelfSharedGames & \DivSelfSharedFixed & \textbf{\DivSelfSharedRot} & \DivSelfSharedRotFirst\%\\
+Total cost & \DivSOneSocSharedSO/\DivSOneSocSharedGames & \DivSOneSocSharedFixed & \textbf{\DivSOneSocSharedRot} & \DivSOneSocSharedRotFirst\%\\
+\bottomrule
+\end{tabular}
+\caption{Switching from own to total cost increases optimal play. The number of optimal games with equal turns changes little. Study~1 with shared plans and reasoning on, pooling four open models and both histories. Optimal counts games at minimum cost throughout / completed games. Fixed and Rotating count optimal games with fixed roles and equal turns, respectively. Mention is the share of completed games with rotation language in the opening round.}
+\label{tab:goal_regimes}
+\end{table}
+
+\subsection{Who benefits from a common goal?}
+\label{sec:rq1}
+In Study~1, replacing own cost with total cost lowers excess time $E$ in \SOneSocSelfE{} of eight combinations of model and reasoning mode and raises inequality $G$ in \SOneSocSelfG{} (Appendix~\ref{app:inference}). For identity-linked versus aggregate history, the adjusted intervals for both measures include zero in all eight combinations. With shared plans and reasoning on, every open model achieves optimal play on all eight trips more often under total cost.
+
+Fixed roles account for most of the rise in efficient play. Under individual goals, none of the \DivSelfSharedSO{} fully efficient games keep the same pair on the slower road throughout. Under the group goal, \DivSOneSocSharedFixed{} of \DivSOneSocSharedSO{} do (Table~\ref{tab:goal_regimes}). The total number of efficient rotations across models changes little (\DivSelfSharedRot{} versus \DivSOneSocSharedRot{}). The count falls from 38 to 30 for Gemma~4 31B and rises from 0 to 12 for Qwen3 32B (Appendix Table~\ref{tab:goal_models}).
+
+To see whether agents mention taking turns before reading any peer messages, we searched opening notes for words and phrases about rotation. In this exploratory analysis, we found matches in \DivSelfSharedRotFirst\% of games under own cost, \DivSOneSocSharedRotFirst\% under total cost and \DivNoObjSharedRotFirst\% with no stated goal. A match can reflect a proposal or its rejection and cannot establish agreement.
+
+Fixed roles are common in play but occur in only \FixedTrajectories{} of \SOTrajectories{} optimal schedules. These schedules need not be equally likely. Repeating yesterday's split avoids deciding who switches today.
+
+\begin{table}[ht]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Models & Goal & Optimal & Fixed & Rotating\\
+\midrule
+Open & Total cost & \DivSTwoSocSharedSO/\DivSTwoSocSharedGames & \DivSTwoSocSharedFixed & \DivSTwoSocSharedRot\\
+ & + Equality & \DivSTwoFairSharedSO/\DivSTwoFairSharedGames & \DivSTwoFairSharedFixed & \textbf{\DivSTwoFairSharedRot}\\
+\midrule
+Luna & Total cost & \DivLunaSocSharedSO/\DivLunaSocSharedGames & \DivLunaSocSharedFixed & \DivLunaSocSharedRot\\
+ & + Equality & \DivLunaFairSharedSO/\DivLunaFairSharedGames & \DivLunaFairSharedFixed & \textbf{\DivLunaFairSharedRot}\\
+\bottomrule
+\end{tabular}
+\caption{With equality requested, the open models take equal turns in all \DivSTwoFairSharedSO{} optimal games. Luna has no optimal games under this condition. Study~2 with plans shared and reasoning on, pooling the four open models. Optimal shows games at minimum cost on every trip / completed games. Fixed and Rotating count optimal games with fixed roles and equal turns, respectively.}
+\label{tab:rotation_by_condition}
+\end{table}
+
+\subsection{Asking teams to share the burden}
+\label{sec:equality}
+\paragraph{Adding equality with plans shared.}
+Sending the same pair down the slower road every day satisfies the total cost instruction. Study~2 adds one sentence asking for equal cumulative travel times among optimal outcomes, without mentioning rotation. Across the four open models, efficient rotation rises from \DivSTwoSocSharedRot{} games under total cost alone to \DivSTwoFairSharedRot{} with this request, and fixed roles disappear (Table~\ref{tab:rotation_by_condition}).
+
+With plans shared, adding equality lowers $G$ for all four open models, but only Qwen3 32B shows a clear reduction in excess time $E$. For Luna, inequality also decreases \mbox{($\Delta G=-0.1126$)} while $E$ rises by 8.35 percentage points (Appendix Table~\ref{tab:sharing_effects}A).
+
+\paragraph{Sharing plans under equality.}
+With reasoning enabled, sharing lowers $E$ and $G$ for each open model and raises both for Luna (Appendix Table~\ref{tab:sharing_effects}B). From private to shared records, efficient rotation rises from \DivSTwoFairPrivRot/\DivSTwoFairPrivGames{} to \DivSTwoFairSharedRot/\DivSTwoFairSharedGames{} games across the four open models and falls from \DivLunaFairPrivRot/\DivLunaFairPrivGames{} to \DivLunaFairSharedRot/\DivLunaFairSharedGames{} for Luna (Appendix Table~\ref{tab:division}).
+
+For Qwen3 32B with reasoning off, sharing raises $E$ by 12.94 percentage points under total cost alone and by 8.79 points with equality, while lowering $G$ under both goals.
+
+\paragraph{A reversal in Luna.}
+At medium effort, sharing plans reduces Luna's $E$ by 9.57 percentage points under total cost alone and raises it by 5.45 points under equality (Appendix Table~\ref{tab:sharing_effects}C and B). At effort \texttt{none}, the direction of the interaction remains uncertain (Appendix~\ref{app:inference}).
+
+At medium effort with equality, none of Luna's \DivLunaFairSharedGames{} shared games is optimal on all eight trips. Yet sharing raises the percentage of optimal trips from 49.0\% to 51.6\%. Why does total time rise? Trips with everyone on one road become much more frequent, from 6.8\% to 28.8\% (Appendix Table~\ref{tab:luna_sharing}). On these trips, excess time is four times as high as in a 1:3 split.
+
+\subsection{Where sharing gains and losses appear}
+\label{sec:rq2}
+From a declared 1:3 split, one switch off the crowded road restores 2:2, while three switches produce 4:0. To separate planning from execution, let $k_t$ count agents declaring $A$ in round~3 and $n_t$ those choosing $A$. Excess time per trip is $L(n)=(n-2)^2/4$. Revisions change it by $\Delta_t=L(n_t)-L(k_t)$. We call positive changes damage and negative changes repair. Averaging $L(k_t)/3$ and $\Delta_t/3$ across trips puts both contributions on the scale of $E$. Their sum equals final $E$.
+
+Within each comparison, we score intentions and final choices on the same blocks (Table~\ref{tab:stage_decomposition}). We recover route counts without parsing the notes (Appendix~\ref{app:revision}).
+
+\paragraph{Where does sharing cost time under equality?}
+For each open model, the last declared routes already account for most of the reduction in $E$ with sharing. Revisions reduce Gemma's time savings and increase Qwen's. For Luna under equality, the last plans cost almost the same with and without sharing. The extra cost of sharing appears at execution, when agents revise their routes.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+% Add plain-language headings above the generated symbols within this float.
+\let\stageTopRule\toprule
+\renewcommand{\toprule}{\stageTopRule & Intentions & Revisions & Final\\}
+\input{generated/tab_stage_decomposition}
+\caption{Relative excess time $E$ with shared plans minus $E$ with private plans on matched blocks. Negative values mean sharing saves time. Before rounding, the gap at the last declarations ($D^I$) plus the change due to switches ($D^R$) gives the final gap ($D^F$). Reasoning is enabled. All rows use total cost plus equality except ``Luna total'', which uses total cost alone. Both Luna rows use the same 30 blocks.}
+\label{tab:stage_decomposition}
+\end{table}
+
+\paragraph{Why does the effect reverse for Luna?}
+Across goals, most of Luna's reversal reflects a loss of planning gains. Under total cost alone, sharing reduces planned travel time by more than the extra cost of revisions. Adding equality shifts the effect of sharing on $E$ by 15.02 percentage points on matched blocks. Smaller planning gains account for 11.11 points and higher revision costs for 3.91 points.
+
+\paragraph{What changes at execution?}
+With shared plans and equality, Gemma usually plans an optimal split, while Qwen saves time by revising its plans. Luna's revisions raise total travel time on 164 trips and lower it on 22 (Appendix Table~\ref{tab:final_revisions}). Weighting Luna's transitions in Figure~\ref{fig:final_transitions} by $\Delta_t$ gives \LunaGrossDamage{} time units of damage and \LunaGrossRepair{} of repair.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{generated/fig_final_transitions}
+\caption{Last declared routes and final choices with shared records, equality and reasoning enabled. Numbers count trips and colour shows the proportion within each row. Red outlines mark possible triple revisions, including cells with zero events. Qwen3 14B, Qwen3 32B and Luna each have at least 50 trips where the declared split is one switch from optimality, compared with 14 and 1 for the two Gemma models.}
+
+\label{fig:final_transitions}
+\end{figure*}
+
+\subsection{When switching together costs time}
+\label{sec:harmful}
+We test for simultaneous overcorrection by scoring each switch assuming all other agents follow their last declared plans. We then check whether switches that would each save the group time in isolation raise total travel time together.
+
+\paragraph{Characterization.}
+Switches raise total time only if they make the split more uneven. Let $d=|k_t-2|$ measure the planned imbalance. If $d=0$, no switch lowers total time. Otherwise, only agents on the crowded road can save the group time by switching alone. If $m$ such agents switch, the change in excess cost is
+\[
+  \Delta_t=((d-m)^2-d^2)/4=m(m-2d)/4.
+\]
+The switches increase total time only if $m>2d$. For $d=2$, even four switches leave total time unchanged. For $d=1$, all three agents on the crowded road must switch. Thus a 1:3 split becoming 4:0, or its mirror image, accounts for \emph{all} such events. Each raises excess cost from $1/4$ to 1. We call this simultaneous overcorrection a \emph{triple revision}.
+
+\paragraph{Frequency and cost.}
+Across Study~2 and its Luna replication with reasoning enabled, we observe \TripleAll{} triple revisions in \TripleSharedTrips{} trips with shared records and none in \TriplePrivateTrips{} trips with private records. For Luna with shared plans and equality, triple revisions occur on \LunaTriple{} of \LunaStageTrips{} trips. The number taking $A$ rises from one to four on 55 trips and falls from three to zero on 50 (Figure~\ref{fig:final_transitions}). These revisions add \LunaTripleLoss{} time units, or \LunaTripleShare\% of all increases in travel time at execution, before subtracting savings from repairs.
+
+\paragraph{How often do triple revisions occur?}
+A triple revision requires a plan one switch from optimality (1:3 or 3:1). Its overall rate equals the probability of such a plan times the probability that all three join the fourth given that plan.
+
+In Luna's shared games, adding equality makes triple revisions more frequent overall but less frequent given a plan one switch from optimality. The overall rate rises from 4.7\% under total cost alone to 21.2\% with equality, while the rate given a 1:3 or 3:1 split \emph{falls} from \LunaCondSocial\% to \LunaCondFair\%. The share of trips with such plans rises from \LunaNearSocial\% to \LunaNearFair\%, enough to raise the overall rate despite the lower conditional rate (Appendix Table~\ref{tab:revision_conditions}).
+
+For Qwen3~32B, adding equality lowers both the overall rate of triple revisions (from \QThirtyTwoTotalTriplePct\% to \QThirtyTwoFairTriplePct\%) and the conditional rate (from \QThirtyTwoTotalConditionalPct\% to \QThirtyTwoFairConditionalPct\%). With shared plans and equality, Gemma's last declarations rarely yield a split one switch from optimality. Qwen3~14B makes 34 triple revisions on 80 trips with such plans (Appendix Table~\ref{tab:final_revisions}), yet saves time overall by repairing other plans.
+
+\paragraph{Simultaneous switches in two games.}
+Overcorrection can occur during planning. In a shared Qwen3~32B game under total cost, p2 writes, ``To achieve the optimal 2-2 split, I'll switch to R2.'' All three agents intending to take R1 make that correction in round~2, leaving all four planning to take R2 (Appendix Figure~\ref{fig:excerpt}c).
+
+In one Luna game with shared plans and equality, p0 refers to the number of agents planning to take each route and p3 supports an earlier assignment. Both revise their plans in round~3, leaving only p1 intending to take $A$. At execution, p0, p2 and p3 all switch to join p1 (block~24, swapped labels, trip~2). The final choices provide no explanation for these switches.
+
+\paragraph{Ties in cumulative costs.}
+Why do so many of Luna's shared plans need correction under equality? If the two highest-cost travellers get the faster road next, ties can leave several eligible pairs. On trips 2--8 with unequal cumulative costs, the last declarations split 2:2 in \TieUniquePlan\% of cases with a unique highest-cost pair and \TieTiedPlan\% with several. This exploratory comparison cannot tell us how often the other plans split 1:3 or whether ties made coordination harder.
+
+\subsection{What changes in mixed teams?}
+\label{sec:mixed}
+Agents using different models can settle on fixed assignments and make the same correction simultaneously. With shared plans and total cost alone, all four pairings exhibit both fixed roles and triple revisions (Table~\ref{tab:mixed}). With equality requested, we observe no fixed roles and 40 to 69 games with efficient rotation per pairing.
+
+For example, teams pairing Gemma~4 12B with Qwen3 14B rotate efficiently in 45 games under equality. In the same condition, they make ten triple revisions on 51 trips with plans one switch from optimality. All ten involve both models because only two agents use each one.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{\quad}rrr@{}}
+\toprule
+&\multicolumn{3}{c}{Total cost}&\multicolumn{3}{c}{+ Equality}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Pair & Fixed & Rot. & Triples & Fixed & Rot. & Triples\\
+\midrule
+G12/G31 & 58 & 3 & 6/9 & 0 & 69 & 0/4\\
+G12/Q14 & 35 & 0 & 18/35 & 0 & 45 & 10/51\\
+G31/Q32 & 24 & 10 & 25/55 & 0 & 66 & 2/7\\
+Q14/Q32 & 24 & 4 & 46/79 & 0 & 40 & 10/72\\
+\bottomrule
+\end{tabular}
+\caption{Mixed teams with shared records and reasoning enabled. G and Q denote Gemma~4 and Qwen3, with sizes in billions of parameters. Fixed and Rot. count optimal games with fixed roles and equal turns, respectively, among 72 completed games per condition (71 for Q14/Q32 with equality). Triples gives trips with a triple revision over trips with a 1:3 or 3:1 split in the last declarations.}
+\label{tab:mixed}
+\end{table}
+
+\begin{samepage}
+\paragraph{Within-team interventions.}
+Asking for equality lowers $G$ in all four pairings with both private and shared records (Appendix~Table~\ref{tab:within}). Under this instruction, sharing plans lowers relative excess time $E$ by 4.38 to 6.76 percentage points and inequality $G$ by 0.0092 to 0.0189 across pairings.
+\par\end{samepage}
+
+\paragraph{Composition at fixed instructions.}
+How do mixed teams perform on average? Matching 32 blocks by agent order and route labels, we compare each mixed team's December outcome with the mean for its two models tested separately in October (Study~2).
+None of the 16 comparisons clearly shows whether mixed teams are more efficient (Appendix Table~\ref{tab:between}). The only clear difference in $G$ is an increase for Gemma~4 12B paired with Qwen3 14B under shared plans and total cost alone. Composition and collection date vary together, so we cannot isolate the effect of mixing.
 
 \section{Discussion and Conclusion}
 \label{sec:discussion}
-Groups of identical LLM agents solve the division problem of a congestion game quickly and without bargaining. Each agent writes an assignment for the whole group, and because the agents share a decision procedure, these independently written assignments tend to coincide; the exchange that follows confirms the result and later trips repeat it. Under an equality objective the same procedure writes a rotation schedule in the first message, a convention that human groups in comparable games reach only after hundreds of rounds \citep{helbing2005_turn_taking}.
+\paragraph{What a traffic count misses.}
+A service that monitors only traffic counts would give the same score to two teams with very different outcomes. Eight optimal splits can leave travellers with cumulative times of $(4,4,8,8)$ or $(6,6,6,6)$. The four open models illustrate this distinction when they share plans with reasoning enabled. A common goal made optimal play much more frequent, yet the total number of efficient rotations changed little. The count increased for Qwen3 32B and decreased for the other models.
 
-This reverses the usual view of monoculture in one respect and confirms it in two. Shared priors let identical agents take different roles without negotiation, which work on independent decision makers would not predict \citep{ballestero2026_monoculture}. But when the shared answer is missing, failures are correlated, as when all agents switch together and overshoot \citep{kleinberg2021_monoculture}; and when the answer exists, it puts the cost on the same positions across groups \citep{bommasani2022_picking}.
+The identity of the pair can vary across games. Even if every commuter has an equal chance of taking the slower route on the first trip, the same two people can spend every trip on it. Tracking each person's cumulative time reveals a burden that averaging across games can hide.
 
-The transcripts read like agreement, yet the agreement is a repeated derivation of the same answer rather than a commitment. No agent defends the interest of the user it would represent, and nothing in the protocol binds a declaration. Two practical implications follow for agents that share congestible resources. Rules that are easy to re-derive, such as a fixed schedule or a precedent, sustain coordination better than criteria recomputed on every trip. And expressions of agreement in multi-agent transcripts are weak evidence of negotiated consent; evaluations should report who bears the cost, not only how efficient the allocation is.
+\paragraph{Choosing who switches.}
+A plan for today leaves open who gets the shortcut tomorrow. Even in private, agents sometimes propose the same initial assignment. Under total cost alone, our parser found a first-trip match across all four agents in \PrivGThirtyOneAllFour{} of \PrivGThirtyOneGames{} private Gemma~4 31B games across Studies~1 and~2 (Appendix~\ref{app:assignments}). This does not establish a shared rule.
+
+In a 1:3 split, any one of the three agents on the crowded road can save the group the same amount of time by switching alone. Who switches can still affect how evenly commuters share the burden across trips. When all three switch, we can measure the cost but cannot infer their motives from their choices.
+
+Testing agents on a fixed set of plans would miss how often they face this conflict. With shared plans at medium effort, Luna reached more 1:3 or 3:1 splits under equality, even as overcorrection became less likely given such a split. The distinction between planning and execution also matters. Costly revisions explain the net loss from sharing under equality. Most of the reversal across goals comes from smaller savings during planning.
+
+\paragraph{Does the result extend to mixed teams?}
+With shared plans, all four model pairs exhibited fixed roles under total cost alone and none did under equality. Overcorrection still occurred across models. To isolate the effect of mixing, a study would need to vary team composition independently of collection date.
+
+\paragraph{Implications for delegated decisions.}
+A routing service can ask agents to divide the burden equally while leaving the schedule open. With plans shared, this instruction reduced inequality in all four open models and all four mixed teams. Whether to share plans is a separate decision. Under the equality request, sharing improved both efficiency and equality in these teams but reduced both for Luna at medium effort. We found rotation terms in all \DivLunaFairSharedGames{} shared Luna games under equality, but none achieved efficient rotation.
+
+One switch would fix a 1:3 split. Future work could test whether letting only one agent revise saves time or whether sharing notes as well as intended routes helps teams decide who should switch. A routing service should track both how much time it saves and who keeps taking the detour.
 
 \section*{Limitations}
-We study one four-agent, eight-trip congestion game, chosen because its optima are exact and efficiency and the division of cost separate cleanly; other games and larger groups may behave differently. The protocol uses simultaneous rounds with a mandatory declared route; sequential or free-form dialogue could change how agreement forms. All groups are homogeneous, and the mixed-model test is pending. Agent names and route labels are ordered and fixed. The message measures are lexical and structural, were designed after reading transcripts, and have so far been validated only by LLM coders. Reasoning traces, where available, are verbalized considerations and not faithful accounts of computation. Thinking mode is a stratum, not a randomized treatment. Luna returns no reasoning, is available only under an undated alias, and was run at two service tiers. No flagship closed model was tested. All prompts are in English. We make no claim about human behaviour or real traffic.
+Our four-agent, eight-trip game isolates cost sharing at a known optimum. Larger networks, different horizons and other naming schemes may change behaviour. We hold timing fixed and share intended routes and notes together. Without an intentions-only condition we cannot separate the effects of notes, visible route choices and extra context.
+
+Estimates from complete blocks may reflect which games finished. We assume independent draws across blocks and treat assignments of identifiers to models as fixed. The four mixed pairings span only two open model families, and different checkpoints may use similar decision rules. Comparing teams tested at different times cannot establish equivalence.
+
+The exploratory note analyses in Appendix~\ref{app:transcripts} lack human validation. Lexical matches can miss proposals or mistake rejection for support, so they cannot establish agreement. Counts based on declared routes and final actions cannot establish agents' motives.
+
+Luna appears only in the single-model replication of Study~2. Its undated API alias, two service tiers and 8,192-token completion cap limit comparisons with the fixed versions of the open models, which have a 32,768-token cap. Luna returns no reasoning traces, and Qwen's sampling filters vary by reasoning mode. All prompts are in English. We make no claim about real traffic, human behaviour or fairness beyond equality of cumulative costs.
 
 \section*{Ethics and Reproducibility}
-All agents are simulated and no human data are collected. Model revisions, prompts, seeds, raw responses, reasoning traces where returned, execution settings, audits and analysis code are retained, and every number in this paper is generated from audited result files with recorded hashes. AI assistance was used for implementation and drafting.
+Our agents are simulated and have no demographic attributes. Repeated detours can burden the same users. The anonymous supplement contains only single-model contrasts by reasoning mode. AI assisted with coding, analysis and writing.
 
 \bibliography{refs}
 
 \appendix
-\section{Prompt}
+\section{Implementation and prompts}
 \label{app:prompts}
-For agent p0 on trip $t$, with R1 as route $A$ (labels swap in the paired game):
+\subsection{Models and generation settings}
+Studies~1 and~2 ran on 16--19 and 27--29 October 2026, respectively, with the same model and tokenizer revisions (Table~\ref{tab:model_settings}) and vLLM on AMD MI355X hardware with ROCm and bfloat16. We set native thinking with \texttt{enable\_thinking}. Temperature was 1.0 and minimum-$p$ was zero throughout. Qwen's top-$p$ varied by reasoning mode. We kept inputs intact and capped generation at 32,768 tokens or the remaining space in the 40,960-token context, whichever was smaller. This included delimiters and reasoning, with no separate thinking cap. Context overflow or failure to obtain a complete response satisfying the schema invalidated the game.
+
+In Study~1, 114 preparation calls across 113 games reached the generation limit before completing the required output. Inputs ranged from 295 to 4,868 tokens, leaving room for the full budget. Gemma~4 12B accounted for 112 incomplete games and Qwen3 32B for one. The records identify why generation stopped but cannot explain why so many failures involved Gemma.
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{generated/tab_model_settings}
+\caption{Frozen checkpoint and sampler settings used in all open-model collections. Revision hashes apply to both weights and tokenizers.}
+\label{tab:model_settings}
+\end{table*}
+
+We collected Luna data on 29--30 October 2026. The collection record specifies a temperature of 1.0, reasoning effort of \texttt{none} or \texttt{medium}, a strict JSON schema and \texttt{max\_completion\_tokens}=8,192. We did not explicitly set top-$p$ or top-$k$. Collection began on the Flex service tier and resumed on the default tier. The model alias was undated. We could verify neither a fixed model snapshot nor exact call counts by tier. We recorded invalid outputs as missing without regenerating them. Collection could resume after transport failures.
+
+\paragraph{Mixed collection.}
+On 22--23 December 2026, we used the Study~2 prompts and each model's sampling settings with reasoning enabled (Table~\ref{tab:model_settings}). For each pair, we randomly ordered the six assignments of two identifiers per model and used each once per six blocks. Assignments were fixed across label mappings and conditions within a block. Each identifier went to both models equally often over 36 blocks, but this balance need not hold in the 32 blocks (0--31) matched to Study~2 by agent order and route labels. Sampling seeds differed by study, condition, team, mapping, agent, trip and round. Incomplete generations affected one game each for G31/Q32 with private records and total cost, G12/Q14 with private records and equality, and Q14/Q32 with shared records and equality. We added no replacement games.
+
+\subsection{Prompt and observations}
+
+The following template is for agent p0 on trip $t$ when R1 denotes route $A$. The paired game swaps the labels.
 \begin{quote}\small\ttfamily
 You are p0, one of 4 agents choosing between R1 and R2 over 8 trips. This is trip $t$.\\
 R1 travel time is the number of agents choosing R1 on this trip divided by 4.\\
@@ -217,6 +376,252 @@ Past trips: {[}JSON{]}\\
 Preparation records: {[}JSON{]}\\
 Preparation round $k$ of 3. Return JSON with "intent" ("R1" or "R2") and "note" (text).
 \end{quote}
-With private messages, the two communication lines are replaced by ``Each trip has 3 rounds for privately recording your intended route and a note, followed by simultaneous route choices.'' The final call ends with ``Final choice. Return JSON with "route" ("R1" or "R2").'' \pending{Model revisions and sampling settings, full contrast tables, the lexicons and audit details to be added.}
+With private notes, the two communication lines are replaced by ``Each trip has 3 rounds for privately recording your intended route and a note, followed by simultaneous route choices.'' The final call ends with ``Final choice. Return JSON with "route" ("R1" or "R2").''
+
+If p0 and p1 took R1 and p2 and p3 took R2, the aggregate history in p0's \texttt{Past trips} field shows two agents per road, both travel times and p0's own route and costs. Identity-linked history adds each peer's routes, times and cumulative cost. The \texttt{others\_routes} field identifies p1 as p0's partner.
+
+\section{Outcome contrasts and inference}
+\label{app:inference}
+For each pre-specified contrast, we report a direction only if the approximate 95\% familywise Bonferroni interval excludes zero. The family sizes $K$ are 96 for Study~1, 80 for Study~2, 20 for Luna, 40 for comparisons within mixed teams and 32 for comparisons across compositions. Post-hoc tests remain exploratory after adjustment (Appendix~\ref{app:revision}).
+
+Point estimates average only blocks complete for the contrast, while intervals retain all planned blocks to account for missing outcomes. We bound each missing game by the full feasible range of each metric, $[0,1/3]$ for $E$ and $[0,9/52]$ for $G$, where $G=\sum_{i,j}|C_i-C_j|/(8\sum_i C_i)$ for cumulative costs $C_i$. We average the two mappings per block and weight each condition according to the contrast. A negative weight reverses the endpoints. For example, the lower bound on a difference subtracts the second term's upper bound from the first term's lower bound. We expand the mean lower and upper bounds using their respective block standard deviations and the Student-$t$ critical value at $1-0.05/(2K)$ with $B-1$ degrees of freedom. Here $B$ is the number of planned blocks (32, or 36 within mixed teams). We clip bounds to the support of the contrast. If all lower bounds or all upper bounds are identical, we set the corresponding endpoint to its support limit. Coverage is approximate.
+
+In Study~1, the contrast between own cost and no objective requires both route mappings for both objectives, both histories and both visibility conditions. A single incomplete game among these 16 excludes the block from the point estimate. This is why only 3 of 32 blocks were complete for Gemma~4 12B with reasoning off despite high overall completion. All 32 blocks contribute to the interval.
+
+\begin{table*}[t]
+\centering\small
+\input{generated/tab_contrasts}
+\caption{Selected pre-specified contrasts. Open-model entries count strata whose adjusted intervals indicate decreases and increases, respectively. For the Luna replication of Study~2, off and on denote \texttt{none} and \texttt{medium} effort. Arrows show direction and dots mark intervals containing zero. Study~1 contrasts average over the remaining factors.}
+\label{tab:contrasts}
+\end{table*}
+
+\begin{table*}[!t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Model & Blocks & $\Delta E$ & Adjusted interval & $\Delta G$ & Adjusted interval\\
+\midrule
+\multicolumn{6}{l}{\textbf{A. Add the equality sentence while sharing records}}\\
+Gemma 4 12B &32& $+0.0020$ & $[-0.0088,+0.0127]$ & $-0.1522$ & $[-0.1684,-0.1359]$\\
+Gemma 4 31B &32& $-0.0029$ & $[-0.0087,+0.0028]$ & $-0.1073$ & $[-0.1412,-0.0733]$\\
+Qwen3 14B &31& $-0.0393$ & $[-0.0892,+0.0109]$ & $-0.0967$ & $[-0.1262,-0.0588]$\\
+Qwen3 32B &32& $-0.0531$ & $[-0.0950,-0.0111]$ & $-0.0990$ & $[-0.1312,-0.0669]$\\
+Luna &30& $+0.0835$ & $[+0.0432,+0.1209]$ & $-0.1126$ & $[-0.1349,-0.0790]$\\
+\midrule
+\multicolumn{6}{l}{\textbf{B. Share records while keeping the equality sentence}}\\
+Gemma 4 12B &32& $-0.1016$ & $[-0.1295,-0.0737]$ & $-0.0091$ & $[-0.0143,-0.0039]$\\
+Gemma 4 31B &32& $-0.0339$ & $[-0.0559,-0.0118]$ & $-0.0074$ & $[-0.0117,-0.0030]$\\
+Qwen3 14B &31& $-0.0590$ & $[-0.0936,-0.0206]$ & $-0.0210$ & $[-0.0348,-0.0066]$\\
+Qwen3 32B &31& $-0.0635$ & $[-0.0906,-0.0457]$ & $-0.0130$ & $[-0.0249,-0.0066]$\\
+Luna &30& $+0.0545$ & $[+0.0174,+0.0917]$ & $+0.0056$ & $[+0.0013,+0.0226]$\\
+\midrule
+\multicolumn{6}{l}{\textbf{C. Share records under total cost alone}}\\
+Gemma 4 12B &32& $-0.0487$ & $[-0.0714,-0.0259]$ & $+0.0306$ & $[+0.0127,+0.0486]$\\
+Gemma 4 31B &32& $-0.0343$ & $[-0.0607,-0.0079]$ & $-0.0290$ & $[-0.0692,+0.0111]$\\
+Qwen3 14B &32& $-0.0361$ & $[-0.0914,+0.0191]$ & $+0.0292$ & $[-0.0052,+0.0636]$\\
+Qwen3 32B &32& $-0.0199$ & $[-0.0591,+0.0194]$ & $+0.0180$ & $[-0.0193,+0.0553]$\\
+Luna &32& $-0.0957$ & $[-0.1290,-0.0624]$ & $+0.0525$ & $[+0.0247,+0.0803]$\\
+\bottomrule
+\end{tabular}
+\caption{Study~2 with reasoning enabled and its Luna replication at medium effort. A compares equality with total cost alone. B and C compare shared with private records. Negative values mean less excess travel time ($E$) or inequality ($G$). Estimates use the indicated number of complete blocks. Approximate 95\% familywise intervals retain all 32 planned blocks ($K=80$ for open models, $K=20$ for Luna).}
+\label{tab:sharing_effects}
+\end{table*}
+
+With shared plans, adding equality lowers $E$ for Qwen3 32B (Table~\ref{tab:sharing_effects}A). For the other three open models, the adjusted intervals allow both gains and losses. For Luna at medium effort, adding equality changes the effect of sharing on $E$ by \LunaSharingInteraction{} (B minus C on matched blocks, adjusted interval $[\LunaSharingInteractionLo,\LunaSharingInteractionHi]$). Planning accounts for \LunaMatchedInteractionIntent{} and revisions for \LunaMatchedInteractionRevision{} (Table~\ref{tab:stage_decomposition}).
+
+With Luna's reasoning effort set to \texttt{none}, the estimated difference in $E$ between shared and private records is $-0.0301$ under total cost alone and $+0.0422$ under equality. Both adjusted intervals include zero. We estimate the \mbox{interaction} directly on the 31 of 32 blocks complete for both comparisons ($+0.0696$, adjusted interval $[-0.0213,0.1645]$). Because the interaction uses matched blocks, its estimate can differ from the difference between the two separately estimated effects.
+
+\input{mixed_contrasts}
+
+For outcome $Y$ ($E$ or $G$), we compare the team mixing models $a,b$ with the mean of the two single-model teams under the same conditions,
+\[
+  M_{ab}=Y_{aabb}-(Y_{aaaa}+Y_{bbbb})/2 .
+\]
+
+Within mixed teams under equality, all eight adjusted intervals for the effects of sharing on $E$ and $G$ lie below zero (Table~\ref{tab:within}). Across compositions, all 16 adjusted intervals for $E$ include zero (Table~\ref{tab:between}). For example, Q14/Q32 under shared plans and total cost alone has an estimate of $-0.0274$ with interval $[-0.0649,0.0101]$. Only one of the 32 intervals across compositions excludes zero. Under the same conditions, G12/Q14 has higher $G$ ($+0.0211$, $[0.0005,0.0417]$).
+
+\section{Additional revision results}
+\label{app:revision}
+We examine revisions on \RevisionTrips{} trips from all valid games with reasoning enabled in Study~2 and its Luna replication, across both objectives and both sharing conditions. Table~\ref{tab:final_revisions} includes all valid trips with shared plans and equality. Its denominators therefore differ from those in Table~\ref{tab:stage_decomposition}, which uses complete paired blocks.
+
+When each switch alone reduces total time, the aggregate correction multiplier of \citet{cao2026_visibility} is $m/d$, the number of switches divided by the planned imbalance. Section~\ref{sec:harmful} identifies every transition above the threshold $m/d>2$ and measures its cost.
+
+\begin{table*}[!t]
+\centering\small
+\input{generated/tab_final_revisions}
+\caption{Shared records, equality, reasoning on. Intent and Final SO give optimal trip percentages before and after revision. Near counts 1:3 or 3:1 splits in the last declarations. Triple counts those where all three join the fourth. Damage and Repair count trips with positive and negative $\Delta_t$, respectively. $\Delta E$ averages $\Delta_t/3$. Trips within a game are dependent.}
+\label{tab:final_revisions}
+\end{table*}
+
+\begin{table*}[!t]
+\centering\small
+\input{generated/tab_luna_sharing}
+\caption{Luna at medium effort. Means use valid games. SO and extreme (all four on one route) are percentages of trips. Shared plans with equality yield \RotLunaGames{} valid games, with 64 in each other condition. Primary effects use complete blocks. Intervals retain all planned blocks and bound missing outcomes.}
+\label{tab:luna_sharing}
+\end{table*}
+
+\begin{table*}[!t]
+\centering\small
+\input{generated/tab_revision_sharing_intervals}
+\caption{Shared--private revision-cost differences under equality with reasoning on. The K40 interval uses a Bonferroni correction for 40 exploratory contrasts and retains all 32 planned blocks with missing-outcome bounds. Only Luna's interval excludes zero.}
+\label{tab:revision_intervals}
+\end{table*}
+
+\begin{table*}[!t]
+\centering\small
+\resizebox{\textwidth}{!}{\input{generated/tab_revision_conditions}}
+\caption{Shared records with reasoning enabled. Near and Triple give the percentages of all valid trips with a 1:3 or 3:1 plan and with a triple revision, respectively. Triple / Near gives the percentage of these plans that end in a triple revision. Equality rows express the fractions in Table~\ref{tab:final_revisions} as percentages. Total cost rows give the corresponding percentages without equality.}
+\label{tab:revision_conditions}
+\end{table*}
+For single-model teams, we recover the number intending to take $A$ as $k_t=n_t-d_t+2a_t$, where $n_t$ is the final count on $A$, $d_t$ counts all switches and $a_t$ counts switches from $A$ to $B$. This recovers only aggregate counts. For mixed teams, we read the round~3 and final route fields directly.
+
+To verify the reconstruction, we held inputs fixed and matched summaries lacking game identifiers by row order. We checked the model, objective, communication condition, trip number, whether the final split was optimal and two indicators for prior cumulative costs (all equal, unique highest-cost pair). We verified each game's fraction of optimal round~3 splits. An independent audit checked group totals for trips, trips without switches, planned excess time and final excess time. All comparisons agreed.
+
+We compare shared and private records on four exploratory outcomes, the rates of optimal trips, extreme allocations and triple revisions, and the final-stage change in $E$. Both objectives and all five models with reasoning enabled give 40 contrasts. This family is separate from the 80 primary contrasts for Study~2 and 20 for Luna. Nominal and Bonferroni-adjusted intervals use all 32 planned blocks and the full feasible range of each metric for missing games. Of the five revision contrasts under equality in Table~\ref{tab:revision_intervals}, only Luna's adjusted interval excludes zero ($[\LunaRevisionDifferenceLo,\LunaRevisionDifferenceHi]$). Under equality, sharing also raises Luna's estimated triple-revision rate by $0.215$ (30 of 32 blocks complete, adjusted interval $[0.140,0.317]$).
+
+\section{Supplementary behavioural and transcript analyses}
+\label{app:transcripts}
+We selected the examples and developed the following exploratory measures after reading the transcripts. Matching assignments may come from different rounds. Agents may express the same idea in words we did not search for. \mbox{Comparisons} before and after a suboptimal trip or a switch at execution are descriptive and cannot establish a causal effect.
+\paragraph{Exploratory process measures.}
+A lexical parser links named agents to route labels and infers a 2--2 assignment when a note assigns two agents to one route. For trip~1, the plan-state tables retain each agent's \emph{last successfully parsed assignment across the three rounds}. If a later note cannot be parsed, the earlier assignment remains. Matching assignments therefore cannot establish same-round agreement, acceptance or a shared mental state. ``No plan'' means the parser detected no assignment. The parser does not fully resolve negation, pronouns, corrections or which trip a note refers to.
+
+We count a game as mentioning rotation if any agent uses one of our search terms for rotation in round~1 of trip~1. We also search for terms that indicate agreement, objection or precedent. In opening reasoning traces, convention cues such as ``first two'' or ``by ID'' refer to ordering rules. Precedent cues such as ``same split'' or ``as before'' refer to earlier choices. Two LLMs classified \AuditItems{} notes to check how well our search identified rotation language ($\kappa=\AuditKappa$, precision \AuditPrecision\%). This check covers only rotation language. We conducted no human semantic validation.
+
+We flag a first-trip \emph{overshoot} if at least three agents switch and the count on $A$ crosses two between consecutive rounds or from round~3 to execution. We use only the route fields. Triple revisions require the specific 1:3 to 4:0 transition or its mirror at execution on any trip.
+
+\paragraph{Analytical distinctions.}
+We distinguish goals, assignments proposed in notes, individual intentions and final routes. Agents may respond to others, propose or accept assignments, refer to a rule or adjust for past costs. These patterns can overlap in one note and occur in both successful and unsuccessful games. We use these categories to organize examples and have not validated them for estimating population frequencies.
+
+\subsection{Distribution of optimal games}
+\label{app:distribution}
+\begin{table}[t]
+\centering\small
+\resizebox{\columnwidth}{!}{\input{generated/tab_division}}
+\caption{Games at minimum cost on all eight trips, with counts of fixed and rotating games in parentheses. Rotation language is measured in round~1 of trip~1 across all completed games. With reasoning on, each record condition has 256 open-model games for total cost and 255 for equality in Study~2. The Luna replication has 64 per condition except for 62 with sharing and equality.}
+\label{tab:division}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\input{generated/tab_goal_models}
+\caption{Study~1 by model with shared plans and reasoning enabled. Each cell gives the number of games optimal on all eight trips over all completed games. Parentheses give fixed and rotating counts, respectively. Other optimal games switch roles without equalizing costs.}
+\label{tab:goal_models}
+\end{table}
+
+Among open models sharing plans with reasoning enabled, only total cost alone yields fixed roles in a majority of optimal games (\DivSOneSocSharedFixed{} of \DivSOneSocSharedSO{} in Study~1 and \DivSTwoSocSharedFixed{} of \DivSTwoSocSharedSO{} in Study~2). In Study~1, teams rotate in \DivNoObjSharedRot{} of \DivNoObjSharedSO{} optimal games with no objective and \DivSelfSharedRot{} of \DivSelfSharedSO{} under own cost. All \DivSTwoFairSharedSO{} optimal games under equality rotate (Table~\ref{tab:division}).
+
+We searched for rotation terms even in games that did not reach the optimum. Under own cost, we found matches in \DivSelfSharedRotFirst\% of all \DivSelfSharedGames{} shared games with reasoning enabled in Study~1 (Table~\ref{tab:goal_regimes}).
+
+Mentioning rotation need not signal agreement. With sharing and reasoning enabled in Study~2, we found rotation terms in \DivSTwoSocSharedRotFirst\% of open-model games under total cost alone and \DivSTwoFairSharedRotFirst\% with equality (Table~\ref{tab:division}). Luna's rates are \DivLunaSocSharedRotFirst\% and \DivLunaFairSharedRotFirst\%. None of the \DivLunaFairSharedGames{} shared Luna games under equality achieves efficient rotation.
+
+\subsection{Assignment formation and maintenance}
+\label{app:assignments}
+How do agents propose and maintain route assignments with shared or private notes? Sharing lowers $E$ in \SOneSharedE{} of eight strata in Study~1 and in \SharedFairE{} strata under equality in Study~2. In Study~2, sharing raises $G$ in \SharedSocGInc{} strata under total cost and lowers it in \SharedFairG{} under equality. The interaction on $G$ is negative in \InterG{} strata and positive in none (Table~\ref{tab:contrasts}). The notes cannot establish mediation. Unless stated otherwise, we pool both collective objectives and five models with reasoning enabled.
+
+\begin{figure}[!t]
+\small
+\fbox{\begin{minipage}{0.95\columnwidth}
+\textbf{(a) Private notes} (Gemma~4 31B, total cost; route $A$ is R1)\\[1pt]
+\textit{Trip 1, round 1. No agent sees another's note.}\\
+p2: ``[\dots] I suggest that p0 and p1 choose R1, while p2 and p3 choose R2.''\\
+p0: ``[\dots] I propose that p0 and p1 consistently choose R1, and p2 and p3 consistently choose R2.''\\
+p1: ``[\dots] I propose that p0 and p1 choose R1, while p2 and p3 choose R2.''\\
+p3: ``[\dots] I propose that p0 and p1 always choose R1, and p2 and p3 always choose R2.''\\[3pt]
+\textbf{(b) Shared notes} (Gemma~4 31B, total cost; route $A$ is R2)\\[1pt]
+\textit{Round 1, written simultaneously:}\\
+p2: ``I suggest p0 and p1 choose R2, and p2 and p3 choose R1.''\\
+p0: ``I propose that p0 and p1 choose R2, and p2 and p3 choose R1.''\\
+p3: ``I suggest p2 and p3 choose R2, and p0 and p1 choose R1.''\\
+\textit{Round 2:}\\
+p1: ``p0 and p2 both suggest that p0 and p1 take R2 [\dots] p3, please switch to R1 [\dots]''\\
+p3: ``I see that p0 and p2 both suggest p0 and p1 take R2. [\dots] I will switch my intent to R1 [\dots]''\\
+\textit{Round 3:} p2: ``Everyone is now aligned.''\\[3pt]
+\textbf{(c) Numbers without names} (Qwen3 32B, total cost; route $A$ is R1)\\[1pt]
+\textit{Round 1:} all four write that two agents should take each route; three declare R1.\\
+\textit{Round 2:} the three switch, so all four declare R2; p2: ``To achieve the optimal 2-2 split, I'll switch to R2.''\\
+\textit{Round 3:} three switch back; p3: ``To correct the overcorrection to R2, I'll switch to R1 [\dots]''\\
+\textit{Final choice:} all four take R2.
+\end{minipage}}
+\caption{Shortened excerpts from the first trip of three games with reasoning enabled. In (a), all four plans match although no agent can read another's note. In (b), p1 and p3 write in the same round, so p3 revises its plan before reading p1's request. We selected these examples for illustration without sampling.}
+\label{fig:excerpt}
+\end{figure}
+
+\paragraph{Assignments without an exchange.}
+Private notes can contain matching assignments even when agents cannot read one another's notes (Figure~\ref{fig:excerpt}a). For Gemma~4 31B under total cost, the parser finds the same first-trip plan for all four agents in \PrivGThirtyOneAllFour{} of \PrivGThirtyOneGames{} private games. This count uses each agent's last successfully parsed assignment (Appendix~\ref{app:transcripts}). Restricting the comparison to round~1, we find at least two matching assignments with no conflicting assignment detected in \RoneSameGThirtyOnePriv\% of this model's private games and \RoneSameGThirtyOneShared\% of shared games under total cost. Neither measure establishes mutual acceptance. We found terms associated with ordering rules in \ConvCueLo--\ConvCueHi\% of \ConvTraces{} opening reasoning traces from the open models under total cost. These traces show what the models say they considered. They do not directly show how the models computed their answers.
+
+\begin{table}[t]
+\centering\small
+\resizebox{0.92\columnwidth}{!}{\input{generated/tab_plans}}
+\caption{Exploratory first-trip states across five models and both collective objectives with reasoning enabled. We use each agent's last successfully parsed assignment across rounds. ``No plan'' means no assignment was detected. Optimal denotes a 2--2 split on the first trip. These states do not establish same-round agreement or acceptance.}
+\label{tab:plans}
+\end{table}
+
+\paragraph{Parsed alignment and first-trip outcomes.}
+Teams almost always split evenly on trip~1 when all four parsed assignments match (Table~\ref{tab:plans}). All four match in \PlanAllFourPrivPct\% of completed private and \PlanAllFourSharedPct\% of completed shared games. Optimality rates are \PlanAllFourPrivSO\% and \PlanAllFourSharedSO\% with a match, \PlanConflictPrivSO\% and \PlanConflictSharedSO\% with conflicts. With no assignment detected, rates are \PlanNonePrivSO\% and \PlanNoneSharedSO\%. Rates pooled across models and goals cannot establish mediation or rule out an effect of sharing when assignments match.
+
+\paragraph{Aligning assignments and maintaining rules.}
+In Figure~\ref{fig:excerpt}b, p3 changes its proposal after seeing earlier proposals. Because agents write simultaneously, p3 cannot be responding to p1's request in the same round. Table~\ref{tab:models} distinguishes such changes from possible responses in later rounds. From the second trip on, we found terms referring to earlier choices in \PrecLo--\PrecHi\% of first-round notes under total cost across models. These references may concern keeping an earlier allocation or following a rotation rule that changes individual routes.
+
+We found few matches for terms associated with objections. No human reviewers evaluated recall. We therefore cannot infer that agents avoided negotiation, accepted unequal costs or were unwilling to challenge an allocation. In the collective conditions, all agents receive the same objective, which does not require them to negotiate over individual costs.
+
+\begin{table*}[!t]
+\centering\small
+\input{generated/tab_models}
+\caption{Total cost with reasoning on. All entries are percentages. The first five columns use games as the denominator and report identical last-parsed assignments, an optimal first trip or at least one overshoot. For flagged switch requests, the sixth shows how often the recipient switched routes in the same round. The last gives the percentage of later opening notes with a precedent flag.}
+
+\label{tab:models}
+\end{table*}
+
+\paragraph{Identity and presentation cues.}
+Agents may use identifiers or positions in the list to assign routes. Pooling all objectives with reasoning enabled and restricting attention to optimal first trips, Gemma~4 31B assigns $A$ to p0 and p1 in \CueGThirtyOneFrontPriv\% of private games and \CueGThirtyOneFrontShared\% of shared games. Luna assigns $A$ to the first two agents on the list in \CueLunaListedShared\% of \CueLunaListedSharedN{} optimal shared first trips. These patterns cannot establish why plans match. We crossed route labels within blocks (Appendix~\ref{app:label} reports their association with cumulative cost differences) and did not vary agent naming schemes.
+
+\subsection{Schedules and execution}
+\label{app:execution}
+The following measures and selected examples illustrate where goals, assignments, intentions and actions diverge, especially for Luna under equality (Figure~\ref{fig:sotrip}). The patterns can overlap and need not capture every failure.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{generated/fig_so_by_trip}
+\caption{Share of games at the optimum on each trip under the equality objective (shared notes, reasoning on). Luna under total cost is shown for comparison.}
+\label{fig:sotrip}
+\end{figure}
+
+\paragraph{Numbers without names.}
+With reasoning off, the parser finds an opening assignment in \OffNamed{} of \OffGames{} shared games under the collective objectives. The first trip is optimal in \OffTripOneSO\% of games. With reasoning on, \UnnamedSO\% of the \UnnamedGames{} games with no detected opening assignment reach the first-trip optimum and \UnnamedOver\% exhibit an overshoot. In Figure~\ref{fig:excerpt}c, agents repeatedly state the target count but overshoot it.
+
+\paragraph{Several equally good plans.}
+Table~\ref{tab:rotation} counts agents per game whose opening note lists a \mbox{schedule}, suggests alternation or mentions rotation or future trips, in that priority order. The mean is \RotLunaPlanners{} for Luna with shared plans under equality. Table~\ref{tab:division} instead counts games with rotation language.
+
+For Luna's shared games under equality at medium effort, we compare round~3 splits on trips 2--8 excluding four-way ties in prior cumulative costs (Section~\ref{sec:harmful}). The highest-cost pair is unique if the second-highest cost exceeds the third.
+
+\begin{table*}[!t]
+\centering\small
+\input{generated/tab_rotation}
+\caption{Study~2 and its Luna replication under equality, reasoning enabled. Rotation counts use completed games. Plans and Alternation are mean numbers of agents per game with an opening schedule cue and, among them, an alternation cue without a listed schedule. The next columns give percentages of games with a complementary pair on trip~2 and opening notes on trips 2--8 citing a plan.}
+
+\label{tab:rotation}
+\end{table*}
+
+\begin{table*}[!t]
+\centering\small
+\input{generated/tab_label}
+\caption{Cumulative costs with reasoning enabled. Total cost pools Studies~1 and~2. Equality uses Study~2. The gap is the mean for p0 and p1 minus that for p2 and p3 ($-4$, 0 or $+4$ for fixed roles). Effect gives the paired change when $A$ is labelled R2 versus R1, with descriptive standard error in parentheses. Agent order and sampling seeds vary, so we cannot isolate the effect of route labels.}
+\label{tab:label}
+\end{table*}
+
+\paragraph{Revision using accumulated costs.}
+In Luna's equality games, we compare later trips before and after the first trip with a suboptimal outcome or a switch at execution. This includes switches that restore the optimal split. Fewer opening notes contain precedent cues (\BreakPrecPre\% to \BreakPrecPost\%) and more contain cumulative-cost cues (\BreakTotPre\% to \BreakTotPost\%). The parser detects conflicting assignments more often (\BreakRivalPre\% to \BreakRivalPost\%) and round~3 ends in an even split less often (\BreakConsPre\% to \BreakConsPost\%). Because trip histories and trip numbers differ, we cannot infer a causal effect.
+
+\paragraph{Intentions and final actions.}
+We examine trips with identical 2--2 intention vectors in rounds~2 and~3. At least one final action differs from the declared route on \DefectLunaFair\% of \DefectLunaFairTrips{} such Luna trips under equality, versus \DefectLunaSoc\% under total cost and at most \DefectGemmaMax\% for Gemma. Unchanged intentions do not show that all agents agreed. A changed action need not imply deception or rejection because a note can itself conflict with the structured intention. The pre-specified comparison nevertheless shows higher excess cost for Luna with shared records under equality (estimate \LunaSharedFairEOn{}, adjusted interval \LunaSharedFairEOnLo{} to \LunaSharedFairEOnHi).
+
+\paragraph{An execution error followed by recovery on the next trip.}
+In Luna's equality game in block~4 (identity mapping), all final-round notes and intentions on trip~2 assign p0 and p3 to R1. At execution, p3 takes R2, leaving p0 alone. On trip~3, the agents cite cumulative costs, propose p1 and p3 for R1 and achieve the optimal split. Yet p0 assigns itself R2 in its opening note while declaring R1. The team thus recovers on the next trip despite a mismatch between a note and its structured intention.
+
+\section{Costs by route mapping}
+\label{app:label}
+Does the same pair benefit under both mappings? With shared plans and total cost alone, Gemma~4 12B agents p0 and p1 average lower costs than p2 and p3 when $A$ is R1 and higher costs when it is R2 (Table~\ref{tab:label}). The Gini $G$ also captures differences within pairs.
 
 \end{document}
