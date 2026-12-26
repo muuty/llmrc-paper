@@ -8,48 +8,48 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc}
 \input{generated/numbers}
-\title{Who Pays the Cost of Cooperation?\\Fairness in Congestion Games with LLM Agents}
+\title{Fairness and Coordination in\\Repeated Congestion Games with LLM Agents}
 \author{Anonymous ACL submission}
 
 \begin{document}
 \maketitle
 \begin{abstract}
-Four commuters can minimize total travel time every day while the same two always take the slower road. Will large language model agents take turns? We let four agents choose between two roads over eight trips. We tested four open models with reasoning enabled and plans shared. When asked to minimize their own travel times, agents minimized the group total on all eight trips in \DivSelfSharedSO{} of \DivSelfSharedGames{} games. When asked to minimize the group total, they did so in \DivSOneSocSharedSO{} of \DivSOneSocSharedGames{}. Yet the number of games in which agents also took equal turns on the faster road barely changed, from \DivSelfSharedRot{} to \DivSOneSocSharedRot{}. In a second study, we asked agents to break ties between optimal schedules by dividing travel time as equally as possible. With plans shared but no prescribed schedule, they took equal turns in all \DivSTwoFairSharedSO{} optimal games. Under this instruction, sharing plans reduced both total time and inequality for the open models. For a fifth model, Luna at medium effort, sharing made more trips optimal yet increased total time. Sometimes one switch would have restored an even split. Instead, three agents switched at once, leaving everyone on one road.
+Cooperation among large language model agents can reduce total travel time while leaving the same travellers to take every detour. We study this disparity in repeated congestion games where agents can take turns without sacrificing efficiency. We compared individual and collective goals across open models with reasoning enabled. When agents shared intended routes and notes, teams minimized total time on every trip more often under the collective goal. Most of this gain came from keeping the same travellers on the slower route. When asked to favour equal travel times among optimal outcomes, agents took equal turns in every fully efficient game without a prescribed schedule. Sharing plans under this instruction reduced both total time and inequality for these models. In one setting with a different model, asking for equality reversed the benefit of sharing. With plans shared, agents achieved the optimal split more often yet spent more time travelling overall. Agents sometimes switched routes simultaneously, increasing congestion even though each switch alone would have reduced it. A fairness instruction can thus change both who benefits from cooperation and whether communication saves time.
 
 \end{abstract}
 
 \section{Introduction}
 \label{sec:intro}
-Imagine that your routing agent sends you on a detour eight mornings in a row. Each day, your group of four gets to work in the least total time possible. Yet you could have taken the shortcut on four of those mornings without costing the group a minute. All it would have taken was a swap. Two commuters could take the shortcut for the first four days and the other two for the next four. The traffic count on each road would be identical every day.
+Reducing congestion can require some travellers to take a slower route. On a daily commute, the same people could take the detour every day, or they could take turns. Both arrangements can produce identical traffic flows and total travel times. With fixed routes, the gap between commuters' cumulative travel times can grow every day.
 
-People already ask large language model (LLM) agents to plan trips and book flights \citep{yang2025_adoption}. If many agents recommend the same shortcut, it can become congested. When travel times depend on how many drivers take each road, route choice is a \emph{congestion game} \citep{rosenthal1973_congestion}. In the classical model, each driver has a negligible effect on traffic and seeks the fastest route. At \emph{user equilibrium} (UE), no driver can save time by switching alone \citep{wardrop1952_road}. Drivers with the same origin and destination have equal travel times \citep{schulz2006_efficiency}.
+People already use large language model (LLM) agents to plan trips and book flights \citep{yang2025_adoption}. When agents choose routes for travellers, they also affect the travel times of others. If many agents recommend the same shortcut, the resulting congestion may offset the time each traveller expected to save.
 
-What saves time for one driver can cost the group time. Each new driver on the shortcut can delay others by more than the time they save \citep{roughgarden2002_selfish_routing}. A \emph{system optimum} (SO) minimizes total travel time. It may require some drivers to take a slower road, leaving open who should take it.
+Route choice is a \emph{congestion game} when travel times depend on how many drivers use each road \citep{rosenthal1973_congestion}. In the classical model, each driver has a negligible effect on traffic and seeks the fastest route. At \emph{user equilibrium} (UE), no driver can save time by switching alone \citep{wardrop1952_road}. Drivers with the same origin and destination then have equal travel times \citep{schulz2006_efficiency}.
 
-Transport planners can put a price on the shortcut. Singapore varies tolls by location and time of day to reduce congestion \citep{olszewski2005_pricing}. Another proposal gives drivers tradable credits to spend at different rates on different roads \citep{yang2011_credits}. Drivers who take the detour could sell the credits they save and still face the longer trip every day.
+The time one driver saves on a shortcut can be less than the total delay to others \citep{roughgarden2002_selfish_routing}. A \emph{system optimum} (SO) minimizes total travel time and may require fewer drivers to use the shortcut. Transport planners can influence this choice through prices. Singapore varies tolls by location and time of day to reduce congestion \citep{olszewski2005_pricing}. Another proposal lets drivers trade credits that they spend at different rates on different roads \citep{yang2011_credits}. A driver who takes a detour can sell the credits saved and still face the longer trip every day.
 
-Commuters could instead share the delay itself. Drivers can learn to take turns \citep{helbing2005_turn_taking} or follow a planner's recommendations \citep{klein2018_cooperation_atis,klein2018_compliance}. With LLM agents, users could ask for equal travel times in plain language and leave the schedule to the agents. The agents could decide who gets the shortcut today by looking at who took the detour yesterday.
+Repeated trips also allow commuters to share the delay itself. Drivers can learn to take turns \citep{helbing2005_turn_taking} or follow a planner's recommendations \citep{klein2018_cooperation_atis,klein2018_compliance}. With LLM agents, travellers can express a preference for equal travel times in ordinary language and leave the schedule to the agents. Repeating an efficient assignment can keep total travel time low. Sharing the faster route equally requires agents to change that assignment over time.
 
-Even agents that agree to take turns may disagree about whose turn it is. Sharing plans could help, but simultaneous switches can move congestion from one road to the other \citep{cao2026_visibility}. We ask whether LLM agents can save time while sharing detours equally. We find that a common goal often leaves the same two people taking every detour. Asking for equality changes who takes the slower road and, for one model at medium effort, reverses the benefit of sharing plans.
+Sharing plans could help agents decide whose turn it is to take the faster route. Each agent can also identify a switch that would ease congestion. If several agents make the same change at once, congestion can shift to the other road \citep{cao2026_visibility}. We study how the goals given to LLM agents shape who takes repeated detours and when sharing plans helps agents combine efficiency with equal travel times.
 
 \section{Related Work}
 \label{sec:related}
 \subsection{Route choice and congestion games}
 Pigou's example illustrates why a planner might ask some drivers to avoid a shortcut. A road with constant travel time runs parallel to a shortcut where travel time increases with traffic \citep{pigou1920_welfare,roughgarden2002_selfish_routing}. In this congestion game \citep{rosenthal1973_congestion}, limiting use of the shortcut can reduce total travel time. The system optimum specifies how many drivers should take each road \citep{wardrop1952_road}, leaving open which drivers get the faster trip.
 
-Repeated trips let drivers share the faster route. Laboratory studies vary feedback \citep{selten2007_commuters} and document how drivers learn to take turns \citep{helbing2005_turn_taking}. Guidance systems can assign turns centrally \citep{klein2018_cooperation_atis}. Studies of LLMs examine whether agents reproduce human route choices \citep{wang2025_llmtraveler}, how histories shape equilibrium play \citep{goodyear2025_state_representation} and how a common warning can concentrate traffic \citep{ezaki2026_warned}. We ask how agents allocate turns themselves.
+Repeated trips let drivers share the faster route. Laboratory studies vary feedback \citep{selten2007_commuters} and document how drivers learn to take turns \citep{helbing2005_turn_taking}. Guidance systems can assign turns centrally \citep{klein2018_cooperation_atis}. Studies of LLMs examine whether agents reproduce human route choices \citep{wang2025_llmtraveler}, how histories shape equilibrium play \citep{goodyear2025_state_representation} and how a common warning can concentrate traffic \citep{ezaki2026_warned}.
 
-Taking turns poses a coordination problem across trips. In the two-player Battle of the Sexes, players can alternate between their preferred outcomes \citep{akata2025_repeated_games}. On our two roads, any two of four commuters can benefit today. Even a team that splits evenly every day must change assignments to share the savings equally.
+Taking turns requires coordination across trips. In the two-player Battle of the Sexes, players can alternate between their preferred outcomes \citep{akata2025_repeated_games}. In route choice, several drivers can use the faster road at once. Many different groups of drivers can produce the same traffic flow. Sharing access equally then requires a sequence of assignments that gives each driver the same number of turns.
 
 \subsection{Cheap talk and coordination}
 Before departure, agents can use one another's intended routes to forecast traffic \citep{claes2011_anticipatory} or negotiate assignments with nearby vehicles \citep{desai2017_cooperative}. Messages are \emph{cheap talk} if they do not directly affect payoffs or commit players to an action \citep{farrell1996_cheap_talk}. Coordination experiments vary who can respond, comparing one-way and two-way communication \citep{cooper1992_communication}, and what agents can say, from simultaneous reports of intended actions to open discussion \citep{crawford1998_survey}.
 
-In our game, agents can signal likely congestion by sharing their intended routes and negotiate who takes the slower road by proposing a rotation. Other LLM games range from one-word signals in a Stag Hunt \citep{madmoun2026_communication} to discussions about managing a shared resource in GovSim \citep{piatti2024_govsim}. The task may involve sustaining cooperation under mixed incentives \citep{tewolde2026_coopeval} or planning jointly towards a common goal \citep{agashe2025_llm_coordination}.
+In games with LLM agents, messages range from one-word signals in a Stag Hunt \citep{madmoun2026_communication} to discussions about managing a shared resource in GovSim \citep{piatti2024_govsim}. The task may involve sustaining cooperation under mixed incentives \citep{tewolde2026_coopeval} or planning jointly towards a common goal \citep{agashe2025_llm_coordination}. In route choice, an intended route signals likely demand for a road. A proposal to take turns also specifies how access to that road could change over time.
 
-Cheap talk can stabilize behaviour \citep{lore2026_cheap_talk}, yet agents may choose actions that differ from their stated plans \citep{shi2026_when_agents_lie}. Whether a switch helps depends on who else switches. Sequential updates can make agents less likely to switch past the optimal split in a congestion task \citep{cao2026_visibility}. We hold the timing of decisions fixed and test whether changing the objective can reverse the benefit of sharing plans. We score plans and final choices separately to identify where the difference arises.
+Cheap talk can stabilize behaviour \citep{lore2026_cheap_talk}, yet agents may choose actions that differ from their stated plans \citep{shi2026_when_agents_lie}. Whether a change saves time depends on who else changes routes. Sequential updates can make agents less likely to switch past the optimal split in a congestion task \citep{cao2026_visibility}. The distinction between intended and actual routes matters even when the initial plan is close to optimal. A single change can restore the optimal split, while several simultaneous changes can increase congestion.
 
 \subsection{Fairness across repeated decisions}
-Deciding who takes the slower road connects work on scheduling burdens \citep{zou2026_calbench} with research on distributive preferences \citep{hosseini2025_distributive,gao2026_fairness_evolves}. In mixed traffic, a lower average can hide unequal delays for humans and AI agents \citep{ezaki2026_warned}. Research on algorithmic monoculture examines how shared algorithms affect welfare \citep{kleinberg2021_monoculture}, how often agents take the same action \citep{ballestero2026_monoculture} and who faces repeated disadvantage across deployments \citep{bommasani2022_picking}. We ask which team members repeatedly take the slower road even when the team achieves the optimum every day.
+Deciding who takes the slower road connects work on scheduling burdens \citep{zou2026_calbench} with research on distributive preferences \citep{hosseini2025_distributive,gao2026_fairness_evolves}. In mixed traffic, a lower average can hide unequal delays for humans and AI agents \citep{ezaki2026_warned}. Research on algorithmic monoculture examines how shared algorithms affect welfare \citep{kleinberg2021_monoculture}, how often agents take the same action \citep{ballestero2026_monoculture} and who faces repeated disadvantage across deployments \citep{bommasani2022_picking}. In repeated route choice, unequal delays can persist even when traffic is optimal every day. Tracking each traveller's cumulative time distinguishes a temporary difference that disappears as drivers take turns from one that grows with each trip.
 
 \section{Repeated Route Choice}
 \label{sec:design}
@@ -76,7 +76,7 @@ Independent uniform choice & -- & 1/12 & 0.049 \\
 \label{tab:bench}
 \end{table}
 
-\subsection{Whose time should the agent minimize?}
+\subsection{Individual and collective goals}
 At the optimal split, a commuter on $B$ can save time by switching to $A$, but the group loses time if they do. Commuters can tell their agents whose travel time to minimize. We vary that instruction while holding travel times for each split fixed.
 
 \emph{No objective} gives the rules without a goal, so we can observe choices without assuming that agents default to self-interest. \emph{Own cost} asks each agent to minimize ``its own total travel time over the 8 trips''. \emph{Total cost} asks it to minimize ``the sum of all agents' travel times over the 8 trips''.
@@ -113,23 +113,23 @@ Fixed and rotating teams both satisfy the total cost instruction. In the \emph{t
 
 Each \emph{declaration} pairs an intended route with a free-text note. With roads labelled R1 and R2, p0 might declare R1, suggest p1 join it while p2 and p3 take R2, then choose R2. We score intentions from the four route fields and identify group proposals in the notes.
 
-\paragraph{Who sees a proposal?}
+\paragraph{Access to plans.}
 With \emph{shared} records, every agent sees all four original declarations at the end of each round (Figure~\ref{fig:protocol}). These exchanges are cheap talk because agents can revise their plans and only final choices determine travel times. With \emph{private} records, each agent sees only its own declarations and has the same number of calls to reconsider its plans. Sharing changes the visibility instructions, access to routes and notes, and input length, so we compare the two protocols as a whole.
 
-\paragraph{Why three rounds?}
+\paragraph{Timing of decisions.}
 Three rounds allow time for a proposal, a response and a reply. We use three rounds in every condition without assigning a specific role to each round. Agents record their plans simultaneously \citep{crawford1998_survey} so no agent can respond to another's plan in the same round. Final choices are private and simultaneous, so each agent can revise without seeing who else switches.
 
 \paragraph{Remembering past trips.}
 Route counts reveal whether the team split evenly but do not show who repeatedly took the slower road. \emph{Aggregate} history gives each agent its own history plus route counts and travel times for every completed trip. \emph{Identity-linked} history adds each peer's routes and costs. Agents also see declarations from the current and previous trips as permitted by the record condition (Appendix~\ref{app:prompts}).
 
 \subsection{Team composition}
-Can agents using different models still arrange a fair schedule? In single-model teams, all four agents share a checkpoint or API model, prompt template and decoding settings. In mixed teams, two agents use each of two models. Neither model has a majority and any three-agent switch must involve both models. All teams use the same game, instructions and record format. We call each agent separately with its own identifier and observations. The prompt specifies neither a leader nor a rotation rule and does not identify which model each agent uses.
+In single-model teams, all four agents share a checkpoint or API model, prompt template and decoding settings. In mixed teams, two agents use each of two models. Neither model has a majority and any three-agent switch must involve both models. All teams use the same game, instructions and record format. We call each agent separately with its own identifier and observations. The prompt specifies neither a leader nor a rotation rule and does not identify which model each agent uses.
 
 \section{Experiments and Results}
 \label{sec:results}
 \subsection{Design and inference}
 \label{sec:setup}
-Study~1 asks who benefits from a common goal. Study~2 tests whether asking for equality and sharing plans help agents share the burden of detours without losing time. We repeat this test in mixed teams.
+Study~1 compares individual and collective goals in terms of total travel time and its distribution. Study~2 examines how asking for equality and sharing plans affect both outcomes. We repeat the second study with mixed teams.
 
 \paragraph{Labels and blocks.}
 Within each condition, we pair two games in a block so neither label always denotes the faster road at the optimum. Between games, we reset the agents and swap the labels R1 and R2 on routes $A$ and $B$. Each mapping uses its own sampling seeds and shuffled order for listing agents p0 to p3.
@@ -163,9 +163,9 @@ Total cost & \DivSOneSocSharedSO/\DivSOneSocSharedGames & \DivSOneSocSharedFixed
 \label{tab:goal_regimes}
 \end{table}
 
-\subsection{Who benefits from a common goal?}
+\subsection{Efficient travel with fixed roles}
 \label{sec:rq1}
-With plans shared and reasoning enabled, all four open models are more likely to achieve the optimal split on all eight trips under a common goal. Who takes the detour in these games? In the \DivSelfSharedSO{} optimal games under individual goals, no pair takes every detour. Under the group goal, the same pair takes all eight detours in \DivSOneSocSharedFixed{} of \DivSOneSocSharedSO{} optimal games (Table~\ref{tab:goal_regimes}).
+With plans shared and reasoning enabled, all four open models achieve the optimal split on every trip more often under a common goal. Most of this increase comes from games in which the same pair takes every detour. The pair stays fixed in \DivSOneSocSharedFixed{} of \DivSOneSocSharedSO{} optimal games under the group goal and in none of the \DivSelfSharedSO{} optimal games under individual goals (Table~\ref{tab:goal_regimes}).
 
 Across models, the number of optimal games with equal turns barely changes (\DivSelfSharedRot{} versus \DivSOneSocSharedRot{}). It falls from 38 to 30 for Gemma~4 31B and rises from 0 to 12 for Qwen3 32B (Appendix Table~\ref{tab:goal_models}).
 
@@ -193,10 +193,10 @@ Luna & Total cost & \DivLunaSocSharedSO/\DivLunaSocSharedGames & \DivLunaSocShar
 \label{tab:rotation_by_condition}
 \end{table}
 
-\subsection{Asking teams to share the burden}
+\subsection{Equality as a secondary goal}
 \label{sec:equality}
-\paragraph{Adding equality with plans shared.}
-Can a single sentence change who takes the detour? In Study~2, we ask agents to make cumulative travel times as equal as possible among optimal outcomes. The sentence says nothing about taking turns. Across the four open models, agents take equal turns in \DivSTwoSocSharedRot{} of \DivSTwoSocSharedSO{} optimal games under total cost alone. With the extra sentence, they do so in all \DivSTwoFairSharedSO{} optimal games (Table~\ref{tab:rotation_by_condition}).
+\paragraph{Equal turns without a prescribed schedule.}
+In Study~2, we add one sentence asking agents to choose the most equal distribution of travel time among optimal outcomes. The instruction leaves the schedule open. With plans shared, the four open models take equal turns in \DivSTwoSocSharedRot{} of \DivSTwoSocSharedSO{} optimal games under total cost alone and in all \DivSTwoFairSharedSO{} optimal games with the added sentence (Table~\ref{tab:rotation_by_condition}).
 
 With plans shared, adding equality lowers $G$ for all four open models, but only Qwen3 32B shows a clear reduction in excess time $E$. For Luna, inequality also decreases \mbox{($\Delta G=-0.1126$)} while $E$ rises by 8.35 percentage points (Appendix Table~\ref{tab:sharing_effects}A).
 
@@ -208,17 +208,17 @@ For Qwen3 32B with reasoning off, sharing raises $E$ by 12.94 percentage points 
 \paragraph{More optimal trips, more time on the road.}
 For Luna at medium effort, sharing plans saves time under total cost alone but costs time under equality. Excess time $E$ falls by 9.57 percentage points in the first case and rises by 5.45 in the second (Appendix Table~\ref{tab:sharing_effects}C and B). At effort \texttt{none}, the direction of the interaction remains uncertain (Appendix~\ref{app:inference}).
 
-Under equality, Luna achieves the optimal split on 49.0\% of trips with private plans and 51.6\% with shared plans. How can the team spend more time on the road? All four agents now take the same road on 28.8\% of trips, up from 6.8\% (Appendix Table~\ref{tab:luna_sharing}). Each such trip incurs four times the excess time of a 1:3 split. None of the \DivLunaFairSharedGames{} shared games stays optimal for all eight trips.
+Under equality, Luna achieves the optimal split on 49.0\% of trips with private plans and 51.6\% with shared plans. This gain is outweighed by a rise in trips on which everyone takes the same road, from 6.8\% to 28.8\% (Appendix Table~\ref{tab:luna_sharing}). Each such trip incurs four times the excess time of a 1:3 split. None of the \DivLunaFairSharedGames{} shared games stays optimal for all eight trips.
 
-\subsection{Do agents lose time when they revise?}
+\subsection{From shared plans to final choices}
 \label{sec:rq2}
-Suppose three agents plan to take one road and the fourth plans to take the other. Any one of the three can restore an even split by switching. If all three join the fourth, everyone ends up on the same road.
+When three agents plan to take one road and the fourth plans to take the other, any one of the three can restore an even split by switching. If all three join the fourth, everyone ends up on the same road.
 
 We compare the last plans with the final choices. Let $k_t$ count agents declaring $A$ in round~3 and $n_t$ those choosing $A$. Excess time per trip is $L(n)=(n-2)^2/4$. Revisions change it by $\Delta_t=L(n_t)-L(k_t)$. We call increases damage and decreases repair. Averaging $L(k_t)/3$ and $\Delta_t/3$ across trips puts both contributions on the scale of $E$. Their sum equals final $E$.
 
 We score both stages on the same blocks using route counts alone (Table~\ref{tab:stage_decomposition}, Appendix~\ref{app:revision}).
 
-\paragraph{Where does sharing cost time under equality?}
+\paragraph{Time saved before and after revisions.}
 For each open model, the last declared routes already account for most of the reduction in $E$ with sharing. Revisions reduce Gemma's time savings and increase Qwen's. For Luna under equality, the last plans cost almost the same with and without sharing. The extra cost of sharing appears at execution, when agents revise their routes.
 
 \begin{table}[t]
@@ -232,10 +232,10 @@ For each open model, the last declared routes already account for most of the re
 \label{tab:stage_decomposition}
 \end{table}
 
-\paragraph{Why does the effect reverse for Luna?}
+\paragraph{Smaller planning gains for Luna.}
 Under total cost alone, sharing saves Luna enough time in planning to outweigh the cost of revisions. Under equality, those savings almost vanish. On matched blocks, adding equality shifts the effect of sharing on $E$ by 15.02 percentage points. Smaller planning gains account for 11.11 points and costlier revisions for 3.91.
 
-\paragraph{What changes at execution?}
+\paragraph{Revisions at execution.}
 With shared plans and equality, Gemma usually plans an optimal split, while Qwen saves time by revising its plans. Luna's revisions raise total travel time on 164 trips and lower it on 22 (Appendix Table~\ref{tab:final_revisions}). Weighting Luna's transitions in Figure~\ref{fig:final_transitions} by $\Delta_t$ gives \LunaGrossDamage{} time units of damage and \LunaGrossRepair{} of repair.
 
 \begin{figure*}[t]
@@ -260,7 +260,7 @@ The switches increase total time only if $m>2d$. For $d=2$, even four switches l
 \paragraph{Frequency and cost.}
 Across Study~2 and its Luna replication with reasoning enabled, we observe \TripleAll{} triple revisions in \TripleSharedTrips{} trips with shared records and none in \TriplePrivateTrips{} trips with private records. For Luna with shared plans and equality, triple revisions occur on \LunaTriple{} of \LunaStageTrips{} trips. The number taking $A$ rises from one to four on 55 trips and falls from three to zero on 50 (Figure~\ref{fig:final_transitions}). These revisions add \LunaTripleLoss{} time units, or \LunaTripleShare\% of all increases in travel time at execution, before subtracting savings from repairs.
 
-\paragraph{Why does Luna overcorrect more often?}
+\paragraph{More opportunities for overcorrection.}
 With plans shared, Luna makes a triple revision on 4.7\% of trips under total cost alone and 21.2\% with equality. Yet when three agents plan to take the same road and the fourth plans to take the other, the chance that all three join the fourth \emph{falls} from \LunaCondSocial\% to \LunaCondFair\%.
 
 Luna faces this choice far more often. A triple revision is possible only with a 1:3 or 3:1 plan. Such plans rise from \LunaNearSocial\% to \LunaNearFair\% of trips, more than offsetting the lower chance of a triple revision given such a plan (Appendix Table~\ref{tab:revision_conditions}).
@@ -273,9 +273,9 @@ Overcorrection can occur during planning. In a shared Qwen3~32B game under total
 In one Luna game with shared plans and equality, p0 refers to the number of agents planning to take each route and p3 supports an earlier assignment. Both revise their plans in round~3, leaving only p1 intending to take $A$. At execution, p0, p2 and p3 all switch to join p1 (block~24, swapped labels, trip~2). The final choices provide no explanation for these switches.
 
 \paragraph{Ties in cumulative costs.}
-Why do so many of Luna's shared plans need correction under equality? If the two highest-cost travellers get the faster road next, ties can leave several eligible pairs. On trips 2--8 with unequal cumulative costs, the last declarations split 2:2 in \TieUniquePlan\% of cases with a unique highest-cost pair and \TieTiedPlan\% with several. This exploratory comparison cannot tell us how often the other plans split 1:3 or whether ties made coordination harder.
+If the two travellers with the highest cumulative costs get the faster road next, ties can make several pairs eligible. In Luna's shared games under equality, we compare trips 2--8 with unequal cumulative costs. The last declarations split 2:2 in \TieUniquePlan\% of cases with a unique highest-cost pair and \TieTiedPlan\% with several. This exploratory comparison cannot tell us how often the other plans split 1:3 or whether ties made coordination harder.
 
-\subsection{What changes in mixed teams?}
+\subsection{Coordination in mixed teams}
 \label{sec:mixed}
 Agents using different models can settle on fixed assignments and make the same correction simultaneously. With shared plans and total cost alone, all four pairings exhibit both fixed roles and triple revisions (Table~\ref{tab:mixed}). With equality requested, we observe no fixed roles and 40 to 69 games with efficient rotation per pairing.
 
@@ -306,24 +306,24 @@ Asking for equality lowers $G$ in all four pairings with both private and shared
 \par\end{samepage}
 
 \paragraph{Composition at fixed instructions.}
-How do mixed teams perform on average? Matching 32 blocks by agent order and route labels, we compare each mixed team's December outcome with the mean for its two models tested separately in October (Study~2).
+Matching 32 blocks by agent order and route labels, we compare each mixed team's December outcome with the mean for its two models tested separately in October (Study~2).
 None of the 16 comparisons clearly shows whether mixed teams are more efficient (Appendix Table~\ref{tab:between}). The only clear difference in $G$ is an increase for Gemma~4 12B paired with Qwen3 14B under shared plans and total cost alone. Composition and collection date vary together, so we cannot isolate the effect of mixing.
 
 \section{Discussion and Conclusion}
 \label{sec:discussion}
-\paragraph{What a traffic count misses.}
-A traffic counter would record the same pattern for two teams that split evenly every day. In one team, two commuters spend twice as long on the road as the other two, with cumulative times of $(4,4,8,8)$. In the other, everyone spends the same time, $(6,6,6,6)$. The first team could achieve the second outcome simply by swapping routes after four trips. With shared plans and reasoning enabled, a common goal led to many more games like the first. The count of games like the second rose for Qwen3 32B and fell for the other open models.
+\paragraph{Unequal delays at the same traffic flow.}
+When a team splits evenly every day, fixed assignments and equal turns yield identical traffic counts. With fixed assignments, two commuters spend twice as long travelling as the others, with cumulative times of $(4,4,8,8)$. Swapping routes after four trips gives $(6,6,6,6)$ at the same total cost. In Study~1 with shared plans and reasoning enabled, a common goal led to many more games with fixed roles. The number of efficient rotations rose for Qwen3 32B and fell for the other open models.
 
-The identity of the pair can vary across games. Even if every commuter has an equal chance of taking the slower route on the first trip, the same two people can spend every trip on it. Tracking each person's cumulative time reveals a burden that averaging across games can hide.
+Averaging across games can also hide persistent differences within a game. The pair taking the slower route can vary from one game to the next. Even if every commuter is equally likely to take that route on the first trip, the same two people can stay on it for the rest of the game. Each person's cumulative travel time captures this difference.
 
-\paragraph{Choosing who switches.}
-A plan for today leaves open who gets the shortcut tomorrow. Even in private, agents sometimes propose the same initial assignment. Under total cost alone, our parser found a first-trip match across all four agents in \PrivGThirtyOneAllFour{} of \PrivGThirtyOneGames{} private Gemma~4 31B games across Studies~1 and~2 (Appendix~\ref{app:assignments}). This does not establish a shared rule.
+\paragraph{Coordination across trips.}
+An initial assignment can coordinate the first trip while leaving later turns undecided. Even in private, agents sometimes propose the same initial assignment. Under total cost alone, our parser found a first-trip match across all four agents in \PrivGThirtyOneAllFour{} of \PrivGThirtyOneGames{} private Gemma~4 31B games across Studies~1 and~2 (Appendix~\ref{app:assignments}). This does not establish a shared rule.
 
-In a 1:3 split, any one of the three agents on the crowded road can save the group the same amount of time by switching alone. Who switches can still affect how evenly commuters share the burden across trips. When all three switch, we can measure the cost but cannot infer their motives from their choices.
+In a 1:3 split, any one of the three agents on the crowded road can save the group the same amount of time by switching alone. The effect on equality depends on which of them switches and how much time each has spent travelling so far. When all three switch, we can measure the cost but cannot infer their motives from their choices.
 
 Testing agents on a fixed set of plans would miss how often they face this conflict. With shared plans at medium effort, Luna reached more 1:3 or 3:1 splits under equality, even as overcorrection became less likely given such a split. The distinction between planning and execution also matters. Costly revisions explain the net loss from sharing under equality. Most of the reversal across goals comes from smaller savings during planning.
 
-\paragraph{Does the result extend to mixed teams?}
+\paragraph{Fixed roles and revisions in mixed teams.}
 With shared plans, all four model pairs exhibited fixed roles under total cost alone and none did under equality. Overcorrection still occurred across models. To isolate the effect of mixing, a study would need to vary team composition independently of collection date.
 
 \paragraph{Implications for delegated decisions.}
@@ -522,7 +522,7 @@ Mentioning rotation need not signal agreement. With sharing and reasoning enable
 
 \subsection{Assignment formation and maintenance}
 \label{app:assignments}
-How do agents propose and maintain route assignments with shared or private notes? Sharing lowers $E$ in \SOneSharedE{} of eight strata in Study~1 and in \SharedFairE{} strata under equality in Study~2. In Study~2, sharing raises $G$ in \SharedSocGInc{} strata under total cost and lowers it in \SharedFairG{} under equality. The interaction on $G$ is negative in \InterG{} strata and positive in none (Table~\ref{tab:contrasts}). The notes cannot establish mediation. Unless stated otherwise, we pool both collective objectives and five models with reasoning enabled.
+We examine how agents propose and maintain route assignments with shared or private notes. Sharing lowers $E$ in \SOneSharedE{} of eight strata in Study~1 and in \SharedFairE{} strata under equality in Study~2. In Study~2, sharing raises $G$ in \SharedSocGInc{} strata under total cost and lowers it in \SharedFairG{} under equality. The interaction on $G$ is negative in \InterG{} strata and positive in none (Table~\ref{tab:contrasts}). The notes cannot establish mediation. Unless stated otherwise, we pool both collective objectives and five models with reasoning enabled.
 
 \begin{figure}[!t]
 \small
@@ -626,6 +626,6 @@ In Luna's equality game in block~4 (identity mapping), all final-round notes and
 
 \section{Costs by route mapping}
 \label{app:label}
-Does the same pair benefit under both mappings? With shared plans and total cost alone, Gemma~4 12B agents p0 and p1 average lower costs than p2 and p3 when $A$ is R1 and higher costs when it is R2 (Table~\ref{tab:label}). The Gini $G$ also captures differences within pairs.
+The identity of the lower-cost pair can depend on the route labels. With shared plans and total cost alone, Gemma~4 12B agents p0 and p1 average lower costs than p2 and p3 when $A$ is R1 and higher costs when it is R2 (Table~\ref{tab:label}). The Gini $G$ also captures differences within pairs.
 
 \end{document}
